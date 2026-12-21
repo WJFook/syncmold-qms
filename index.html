@@ -1,0 +1,974 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Syncmold DN QMS</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: top bar with station tabs → view nav → one working view at a time (dashboard / records / entry / import / setup) */
+:root{
+  --bg:#f3f5f6; --panel:#ffffff; --sunk:#e9edef; --line:#d5dce0; --fg:#18232b; --fg2:#4a5963; --muted:#7a8891;
+  --accent:#0f5f74; --accent-ink:#ffffff; --accent-soft:#dcecf0;
+  --good:#1d7a46; --good-soft:#ddf1e5; --bad:#b4232f; --bad-soft:#f9e0e2; --warn:#9a6200; --warn-soft:#fbefd6;
+  --f-ui:"IBM Plex Sans","Noto Sans SC",system-ui,sans-serif; --f-num:"IBM Plex Mono",ui-monospace,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11181d; --panel:#182229; --sunk:#0d1418; --line:#2b3a43; --fg:#e4ebef; --fg2:#a9b8c1; --muted:#7d8d97;
+  --accent:#4fb3cc; --accent-ink:#06222b; --accent-soft:#163742;
+  --good:#5fcf8c; --good-soft:#143425; --bad:#ff7b84; --bad-soft:#3d1a1f; --warn:#f0b54a; --warn-soft:#3a2b10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11181d; --panel:#182229; --sunk:#0d1418; --line:#2b3a43; --fg:#e4ebef; --fg2:#a9b8c1; --muted:#7d8d97;
+  --accent:#4fb3cc; --accent-ink:#06222b; --accent-soft:#163742;
+  --good:#5fcf8c; --good-soft:#143425; --bad:#ff7b84; --bad-soft:#3d1a1f; --warn:#f0b54a; --warn-soft:#3a2b10; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:14px;line-height:1.45}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto}
+.brand b{font-size:17px;letter-spacing:.02em}
+.brand span{color:var(--muted);font-size:12px}
+.stations{display:flex;gap:4px;flex-wrap:wrap}
+.st{border:1px solid var(--line);background:transparent;color:var(--fg2);padding:5px 12px;border-radius:999px;font:500 13px var(--f-num);cursor:pointer}
+.st[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.st:disabled{opacity:.45;cursor:not-allowed}
+.lang{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.lang button{border:0;background:transparent;color:var(--fg2);padding:5px 9px;cursor:pointer;font:inherit;font-size:12px}
+.lang button[aria-pressed="true"]{background:var(--sunk);color:var(--fg);font-weight:600}
+nav.views{border-bottom:1px solid var(--line);background:var(--panel)}
+nav.views .wrap{display:flex;gap:2px;overflow-x:auto}
+nav.views a{padding:10px 14px;color:var(--fg2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+nav.views a.on{color:var(--accent);border-color:var(--accent)}
+main .wrap{padding-block:18px 40px;display:grid;gap:16px}
+h2{font-size:16px;margin:0;text-wrap:balance}
+h3{font-size:13px;margin:0 0 10px;color:var(--fg2);font-weight:600;letter-spacing:.02em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+label.f{display:grid;gap:4px;font-size:12px;color:var(--fg2);min-width:0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:7px 14px;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:2px}
+.kpi .k{font-size:12px;color:var(--fg2)}
+.kpi .v{font:500 24px var(--f-num);font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted)}
+.kpi.bad .v{color:var(--bad)} .kpi.good .v{color:var(--good)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.acc{background:var(--good-soft);color:var(--good)}
+.pill.rej{background:var(--bad-soft);color:var(--bad)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--fg2);font-weight:600;background:var(--sunk);position:sticky;top:0}
+td.n,th.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--sunk)}
+.bar{height:8px;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bartrack{width:140px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--fg2);padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chartbox{position:relative;height:240px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.note{background:var(--sunk);border-radius:4px;padding:8px 10px;font-size:12px;color:var(--fg2)}
+.plan{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--accent-soft);border-radius:4px;padding:10px 12px}
+.plan div{display:grid;font-size:11px;color:var(--fg2)}
+.plan b{font:500 18px var(--f-num);color:var(--fg)}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}
+.defrow{display:grid;grid-template-columns:1fr 90px auto;gap:6px;align-items:center}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:4px;font-size:13px;z-index:20}
+.issues li{margin:2px 0}
+textarea{width:100%;min-height:150px;font-size:12px}
+@media (max-width:520px){.bartrack{width:70px}.kpi .v{font-size:20px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand"><b>QMS</b><span data-t="brandSub"></span></div>
+  <div class="stations" id="stations"></div>
+  <div class="lang"><button id="lzh" aria-pressed="true">中文</button><button id="lvi" aria-pressed="false">Tiếng Việt</button></div>
+</div></header>
+<nav class="views"><div class="wrap" id="nav"></div></nav>
+<main><div class="wrap" id="view"></div></main>
+<div class="toast" id="toast" hidden></div>
+<datalist id="dl-model"></datalist><datalist id="dl-supplier"></datalist><datalist id="dl-defect"></datalist><datalist id="dl-cat"></datalist><datalist id="dl-shift"></datalist><datalist id="dl-line"></datalist>
+
+<script>window.QMS_STATIC=1</script>
+<div id="gate" hidden style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0f4c5c;padding:16px">
+ <form id="gateF" style="background:#fff;color:#101418;border-radius:12px;padding:28px 24px;width:min(360px,100%);font:16px/1.5 system-ui,sans-serif">
+  <div style="font-size:26px;font-weight:700">QMS</div>
+  <div style="color:#555;margin-bottom:18px">Syncmold Đồng Nai · 同奈厂品质管理系统</div>
+  <label for="gatePw" style="display:block;margin-bottom:6px">Mật khẩu / 密码</label>
+  <input id="gatePw" type="password" autocomplete="current-password" style="width:100%;font-size:16px;padding:12px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box">
+  <div id="gateMsg" style="color:#b3261e;min-height:24px;margin:6px 0"></div>
+  <button style="width:100%;font-size:16px;padding:12px;border:0;border-radius:8px;background:#0f4c5c;color:#fff;font-weight:600">Mở / 进入</button>
+ </form></div>
+<script>
+const B64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),TOB=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function qmsDecrypt(enc,key){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:B64(enc.iv)},key,B64(enc.ct));return JSON.parse(new TextDecoder().decode(pt));}
+async function qmsUnlock(){
+  let enc;try{enc=await (await fetch("data.enc.json?v="+Date.now(),{cache:"no-store"})).json();}catch(e){document.body.insertAdjacentHTML("afterbegin","<p style='padding:16px'>Không tải được dữ liệu / 数据加载失败</p>");return null;}
+  try{const k=localStorage.getItem("qms-k");if(k){const key=await crypto.subtle.importKey("raw",B64(k),"AES-GCM",false,["decrypt"]);return await qmsDecrypt(enc,key);}}catch(e){try{localStorage.removeItem("qms-k")}catch(_){}}
+  const g=document.getElementById("gate");g.hidden=false;g.style.display="grid";document.getElementById("gatePw").focus();
+  return new Promise(res=>{document.getElementById("gateF").onsubmit=async ev=>{ev.preventDefault();const msg=document.getElementById("gateMsg");msg.textContent="…";
+    try{const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(document.getElementById("gatePw").value),"PBKDF2",false,["deriveKey"]);
+      const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:B64(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"]);
+      const d=await qmsDecrypt(enc,key);try{localStorage.setItem("qms-k",TOB(await crypto.subtle.exportKey("raw",key)))}catch(_){}
+      g.hidden=true;g.style.display="none";res(d);}
+    catch(e){msg.textContent="Sai mật khẩu / 密码错误";}};});
+}
+document.addEventListener("click",e=>{if(e.target.id==="qmsLogout"){e.preventDefault();try{localStorage.removeItem("qms-k")}catch(_){}location.reload();}});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+"use strict";
+/* ---------- i18n ---------- */
+const T={
+zh:{brandSub:"同奈厂品质管理系统",dash:"统计看板",records:"检验记录",entry:"新增检验",imp:"Excel导入",setup:"设定",
+soon:"即将上线",from:"开始日期",to:"结束日期",model:"机种",supplier:"供应商",all:"全部",reset:"清除筛选",
+lots:"检验批数",acc:"合格批",rej:"不合格批",lar:"批合格率",target:"目标",sdr:"抽样不良率",short:"抽样不足",
+shortS:"抽样数少于AQL要求",trend:"批合格率趋势",trendD:"抽样不良率趋势",day:"日",week:"周",month:"月",
+pareto:"不良项目Pareto",byModel:"机种统计",bySupplier:"供应商统计",rejList:"不合格批次清单",
+lotNo:"批号",inspDate:"检验日期",mfgDate:"生产日期",shift:"班别",partNo:"料号",inspector:"检验员",cat:"检验类别",
+lotQty:"批量",sampleQty:"实际抽样数",defectQty:"不良数",planN:"AQL抽样数",acre:"Ac/Re",verdict:"判定",
+defects:"不良项目",qty:"数量",notes:"备注",ACC:"合格",REJ:"不合格",unset:"未填",count:"次数",share:"占比",cum:"累计",
+search:"搜索批号/机种/料号",edit:"编辑",del:"删除",confirmDel:"确认删除",cancel:"取消",save:"保存",saved:"已保存",deleted:"已删除",
+addDef:"+ 增加不良项目",newLot:"新增检验批",editLot:"编辑检验批",planTitle:"AQL抽样方案",code:"字码",
+pct100:"批量小于抽样数 → 全检",noData:"还没有检验数据。到「Excel导入」上传IQC Excel，或在「新增检验」录入第一批。",
+loading:"正在读取数据…",offline:"暂时连不上数据库，显示的数据可能不是最新的。",readonly:"你只有查看权限，不能修改数据。",
+impTitle:"导入IQC Excel",impHelp:"选择IQC统计Excel（读取 Data input-IQC 工作表）。系统会自动修正日期格式、合并同一批号的多个不良、按AQL重新判定。",
+pick:"选择Excel文件",preview:"预览",willImport:"将导入",exists:"已存在，会覆盖",doImport:"确认导入",imported:"导入完成",
+issues:"数据问题",fixedDate:"生产日期为文字格式，已转换",missing:"缺少必填栏位，已跳过",noSheet:"找不到 Data input-IQC 工作表或表头",
+lists:"下拉清单",listHelp:"每行一项。保存后录入表单的下拉选项会更新。",models:"机种",suppliers:"供应商",defectTypes:"不良项目",
+cats:"检验类别",shifts:"班别",saveLists:"保存清单",aqlTitle:"判定标准",aqlDesc:"ANSI/ASQ Z1.4（ISO 2859-1）单次正常检验 · 特殊检验水平 S-4 · AQL 1.0（SEHC标准）。不良数 ≤ Ac 判合格，≥ Re 判不合格。",
+lotRange:"批量范围",used:"使用方案",larTarget:"批合格率目标 (%)",saveTarget:"保存目标",
+required:"请填写批号、检验日期、机种、批量",period:"期间",perLot:"每批",records_n:"笔",verdictAuto:"自动判定",by:"录入人",lastBy:"最后修改",tpl:"下载Excel模板",tplHelp:"QC用这个模板填写，再由组长在这里导入。IQC模板为每个不良一栏（力值和间隙分上下限）；FQC模板为一批一行。",adminOnly:"只有管理员（Editor）可以修改设定和删除记录。",someone:"其他人",tplFail:"模板生成失败",preparing:"正在生成…",ipLots:"分选次数",sorted:"分选数量",ng:"NG数量",ngRate:"NG率",ngIn:"来料NG率",ngProc:"制程NG率",line:"线别",operator:"作业员",inspTime:"检验时间",byGroup:"不良类别统计",byLine:"线别统计",topNg:"NG率最高的10笔",trendNg:"NG率趋势",topDef:"最多的不良",group:"类别","g_IN-VIS":"来料外观","g_IN-FORCE":"来料力值","g_IN-FUNC":"来料功能","g_IN-STRUCT":"来料结构尺寸","g_PROC-VIS":"制程外观",impTitleIP:"导入IPQC Excel",impHelpIP:"选择IPQC分选统计Excel（读取 Nhập liệu-Data Entry 工作表）。系统会把各不良栏位对应到统一的不良名称，并分成来料 / 制程。相同批号+线别+料号会覆盖。",requiredIP:"请填写批号、日期、分选数量",newSort:"新增分选记录",lines:"线别",ngSumMismatch:"NG合计 ≠ 分选数 − OK数",noModel:"机种空白",dupLot:"批号重复（线别或料号不同，分开保存）",badTime:"检验时间格式异常",unknownDef:"无法对应的不良栏位（保留原名）",noDataIP:"还没有IPQC数据。到「Excel导入」上传IPQC分选Excel。",byCat:"检验类别统计",recvAfter:"进货日期晚于检验日期",multiDef:"一格填了多个不良，只取第一个",goodsType:"类型",gtFG:"成品",gtSFG:"半成品",sfgFixed:"半成品：判定沿用QC的OK/NG",fixedLab:"力值/功能/尺寸（固定抽样）",fqcRule:"FQC：外观按 AQL S-4 / 1.0 判定；力值、功能、结构尺寸、包装标签固定抽 5 pcs，0收1退（有 1 pcs 不良即判不合格）。两项都合格，整批才合格。",sfgRule:"IQC半成品：2026-11-13 起（SEHC稽核后）外观按 S-4 / AQL 1.0；尺寸、规格、力值、包装/单据固定抽 5 pcs，0收1退。2026-11-13 之前：外观按 G-II / AQL 1.0；尺寸、规格、力值、包装/单据按 S-3 / AQL 0.4（n=32，0收1退）。",sfgTpl:"下载半成品模板",qcDiff:"QC判定与标准判定不同",ignoredPart:"已忽略（不统计的料号）",ignoreParts:"不统计的料号（每行一个）",mfgSwap:"生产日期月/日颠倒（晚于检验日期），已对调",ngSumMismatch2:"各不良栏合计 ≠ 不良数",partFixed:"料号已按更正表修正",unknownPart:"料号不在对照表",partFix:"料号更正（每行：错误料号 = 正确料号）",nameFixed:"不良名称已统一",partMap:"料号 → 机种对照（每行：料号 = 机种）",modelFixed:"机种已按料号更正",tplHelpIP:"QC用这个模板填写分选结果，组长在这里导入。格式和原来的IPQC Excel一样：每个不良一栏。"},
+vi:{brandSub:"Hệ thống QLCL nhà máy Đồng Nai",dash:"Tổng quan",records:"Hồ sơ kiểm tra",entry:"Nhập mới",imp:"Nhập Excel",setup:"Cài đặt",
+soon:"Sắp có",from:"Từ ngày",to:"Đến ngày",model:"Model",supplier:"Nhà cung cấp",all:"Tất cả",reset:"Xóa lọc",
+lots:"Số lô KT",acc:"Lô đạt",rej:"Lô không đạt",lar:"Tỷ lệ lô đạt",target:"Mục tiêu",sdr:"Tỷ lệ lỗi mẫu",short:"Thiếu mẫu",
+shortS:"SL rút kiểm ít hơn AQL",trend:"Xu hướng tỷ lệ lô đạt",trendD:"Xu hướng tỷ lệ lỗi mẫu",day:"Ngày",week:"Tuần",month:"Tháng",
+pareto:"Pareto lỗi",byModel:"Theo model",bySupplier:"Theo nhà cung cấp",rejList:"Danh sách lô không đạt",
+lotNo:"Số lô",inspDate:"Ngày KT",mfgDate:"Ngày SX",shift:"Ca",partNo:"Mã SP",inspector:"Người KT",cat:"Hạng mục KT",
+lotQty:"SL lô",sampleQty:"SL rút kiểm",defectQty:"SL lỗi",planN:"SL mẫu AQL",acre:"Ac/Re",verdict:"Phán định",
+defects:"Loại lỗi",qty:"SL",notes:"Ghi chú",ACC:"Đạt",REJ:"Không đạt",unset:"Chưa nhập",count:"Số lần",share:"Tỷ trọng",cum:"Lũy kế",
+search:"Tìm số lô / model / mã SP",edit:"Sửa",del:"Xóa",confirmDel:"Xác nhận xóa",cancel:"Hủy",save:"Lưu",saved:"Đã lưu",deleted:"Đã xóa",
+addDef:"+ Thêm lỗi",newLot:"Nhập lô kiểm tra",editLot:"Sửa lô kiểm tra",planTitle:"Phương án lấy mẫu AQL",code:"Mã chữ",
+pct100:"SL lô nhỏ hơn SL mẫu → kiểm 100%",noData:"Chưa có dữ liệu. Vào «Nhập Excel» để tải file IQC, hoặc «Nhập mới» để nhập lô đầu tiên.",
+loading:"Đang tải dữ liệu…",offline:"Chưa kết nối được dữ liệu, số liệu có thể chưa mới nhất.",readonly:"Bạn chỉ có quyền xem.",
+impTitle:"Nhập file Excel IQC",impHelp:"Chọn file Excel thống kê IQC (đọc sheet Data input-IQC). Hệ thống tự sửa định dạng ngày, gộp nhiều lỗi của cùng số lô, phán định lại theo AQL.",
+pick:"Chọn file Excel",preview:"Xem trước",willImport:"Sẽ nhập",exists:"đã có, sẽ ghi đè",doImport:"Xác nhận nhập",imported:"Đã nhập xong",
+issues:"Vấn đề dữ liệu",fixedDate:"Ngày SX dạng chữ, đã chuyển đổi",missing:"Thiếu ô bắt buộc, bỏ qua",noSheet:"Không tìm thấy sheet Data input-IQC hoặc dòng tiêu đề",
+lists:"Danh mục",listHelp:"Mỗi dòng một mục. Lưu xong, danh sách chọn trong form sẽ cập nhật.",models:"Model",suppliers:"Nhà cung cấp",defectTypes:"Loại lỗi",
+cats:"Hạng mục KT",shifts:"Ca",saveLists:"Lưu danh mục",aqlTitle:"Tiêu chuẩn phán định",aqlDesc:"ANSI/ASQ Z1.4 (ISO 2859-1) lấy mẫu 1 lần, kiểm thường · Mức kiểm đặc biệt S-4 · AQL 1.0 (tiêu chuẩn SEHC). SL lỗi ≤ Ac = Đạt, ≥ Re = Không đạt.",
+lotRange:"Cỡ lô",used:"Phương án dùng",larTarget:"Mục tiêu tỷ lệ lô đạt (%)",saveTarget:"Lưu mục tiêu",
+required:"Cần nhập Số lô, Ngày KT, Model, SL lô",period:"Kỳ",perLot:"Mỗi lô",records_n:"dòng",verdictAuto:"Tự phán định",by:"Người nhập",lastBy:"Sửa lần cuối",tpl:"Tải file Excel mẫu",tplHelp:"QC điền dữ liệu vào file mẫu, tổ trưởng nhập file tại đây. Mẫu IQC: mỗi lỗi một cột (lực và khe hở chia trên / dưới); mẫu FQC: mỗi lô một dòng.",adminOnly:"Chỉ quản trị (Editor) được sửa cài đặt và xóa hồ sơ.",someone:"Người khác",tplFail:"Không tạo được file mẫu",preparing:"Đang tạo…",ipLots:"Số lần phân loại",sorted:"SL phân loại",ng:"SL NG",ngRate:"Tỷ lệ NG",ngIn:"Tỷ lệ NG đầu vào",ngProc:"Tỷ lệ NG trong SX",line:"Chuyền",operator:"Người thực hiện",inspTime:"Thời gian KT",byGroup:"Theo hạng mục lỗi",byLine:"Theo chuyền",topNg:"10 lần có tỷ lệ NG cao nhất",trendNg:"Xu hướng tỷ lệ NG",topDef:"Lỗi nhiều nhất",group:"Hạng mục","g_IN-VIS":"Ngoại quan đầu vào","g_IN-FORCE":"Lực đầu vào","g_IN-FUNC":"Chức năng đầu vào","g_IN-STRUCT":"Kết cấu, kích thước đầu vào","g_PROC-VIS":"Ngoại quan trong SX",impTitleIP:"Nhập file Excel IPQC",impHelpIP:"Chọn file Excel thống kê phân loại IPQC (sheet Nhập liệu-Data Entry). Hệ thống chuyển từng cột lỗi về tên lỗi chuẩn và chia đầu vào / trong SX. Trùng Số lô + Chuyền + Mã SP sẽ ghi đè.",requiredIP:"Cần nhập Số lô, Ngày, SL phân loại",newSort:"Nhập lần phân loại",lines:"Chuyền",ngSumMismatch:"Tổng NG ≠ SL phân loại − SL OK",noModel:"Thiếu Model",dupLot:"Trùng số lô (khác chuyền/mã SP, lưu riêng)",badTime:"Thời gian KT sai định dạng",unknownDef:"Cột lỗi không khớp danh mục (giữ tên gốc)",noDataIP:"Chưa có dữ liệu IPQC. Vào «Nhập Excel» để tải file phân loại IPQC.",byCat:"Theo hạng mục KT",recvAfter:"Ngày nhập hàng sau ngày kiểm tra",multiDef:"Một ô nhiều loại lỗi, chỉ lấy loại đầu",goodsType:"Loại hàng",gtFG:"Thành phẩm",gtSFG:"Bán thành phẩm",sfgFixed:"Bán thành phẩm: phán định theo OK/NG của QC",fixedLab:"Lực/Chức năng/Kích thước (mẫu cố định)",fqcRule:"FQC: Ngoại quan phán định theo AQL S-4 / 1.0; Lực, chức năng, kết cấu - kích thước, đóng gói & tem nhãn lấy cố định 5 pcs, Ac 0 / Re 1 (có 1 pcs lỗi là không đạt). Cả hai đạt thì lô mới đạt.",sfgRule:"IQC bán thành phẩm: từ 2026-11-13 (sau audit SEHC) ngoại quan theo S-4 / AQL 1.0; kích thước, quy cách, lực, đóng gói/chứng từ lấy cố định 5 pcs, Ac 0 / Re 1. Trước 2026-11-13: ngoại quan theo G-II / AQL 1.0; kích thước, quy cách, lực, đóng gói/chứng từ theo S-3 / AQL 0.4 (n=32, Ac 0 / Re 1).",sfgTpl:"Tải mẫu bán thành phẩm",qcDiff:"Phán định QC khác với tiêu chuẩn",ignoredPart:"Đã bỏ qua (Mã SP không thống kê)",ignoreParts:"Mã SP không thống kê (mỗi dòng một mã)",mfgSwap:"Ngày SX bị đảo ngày/tháng (sau ngày KT), đã sửa",ngSumMismatch2:"Tổng các cột lỗi ≠ SL lỗi",partFixed:"Đã sửa Mã SP theo bảng sửa",unknownPart:"Mã SP không có trong bảng",partFix:"Sửa Mã SP (mỗi dòng: Mã sai = Mã đúng)",nameFixed:"Đã chuẩn hóa tên lỗi",partMap:"Mã SP → Model (mỗi dòng: Mã SP = Model)",modelFixed:"Đã sửa Model theo Mã SP",tplHelpIP:"QC điền kết quả phân loại vào file mẫu, tổ trưởng nhập tại đây. Định dạng giống file IPQC cũ: mỗi lỗi một cột."}
+};
+let lang="zh"; try{lang=localStorage.getItem("qms-lang")||"zh"}catch(e){}
+const t0=k=>(T[lang]&&T[lang][k])||T.zh[k]||k;
+const STXT=new Set(["impTitle","impHelp","noData"]);
+const t=k=>{const v=t0(k);return STXT.has(k)&&typeof S!=="undefined"&&S.station!=="IQC"&&S.station!=="IPQC"?v.replace(/IQC/g,S.station).replace(/供应商、|Nhà cung cấp, /g,""):v;};
+
+/* ---------- AQL: Z1.4 single normal, special level S-4, AQL 1.0 (arrows resolved) ---------- */
+const S4=[[2,8,"A"],[9,15,"A"],[16,25,"B"],[26,50,"C"],[51,90,"C"],[91,150,"D"],[151,280,"E"],[281,500,"E"],[501,1200,"F"],[1201,3200,"G"],[3201,10000,"G"],[10001,35000,"H"],[35001,150000,"J"],[150001,500000,"J"],[500001,Infinity,"K"]];
+const AQL10={A:{u:"E",n:13,ac:0,re:1,arrow:"↓"},B:{u:"E",n:13,ac:0,re:1,arrow:"↓"},C:{u:"E",n:13,ac:0,re:1,arrow:"↓"},D:{u:"E",n:13,ac:0,re:1,arrow:"↓"},
+E:{u:"E",n:13,ac:0,re:1,arrow:""},F:{u:"E",n:13,ac:0,re:1,arrow:"↑"},G:{u:"H",n:50,ac:1,re:2,arrow:"↓"},H:{u:"H",n:50,ac:1,re:2,arrow:""},
+J:{u:"J",n:80,ac:2,re:3,arrow:""},K:{u:"K",n:125,ac:3,re:4,arrow:""}};
+function aqlPlan(N){
+  N=Number(N); if(!N||N<1) return null;
+  const row=S4.find(r=>N>=r[0]&&N<=r[1])||S4[0];
+  const p=AQL10[row[2]];
+  const full=p.n>=N;
+  return {letter:row[2],used:p.u,arrow:p.arrow,n:full?N:p.n,ac:p.ac,re:p.re,full};
+}
+function groupOfType(ty){if(typeof IQC_GROUPS==="undefined")return "";const g=IQC_GROUPS.find(([,,keys])=>keys.some(k=>NM[k]===ty));return g?g[0]:"";}
+/* FQC: appearance & packaging by AQL S-4 / 1.0; force, function, structure-dimension by fixed 5 pcs, Ac 0 / Re 1 */
+const FIXED_RE=/^(Lực|Chức năng|Kết cấu|Đóng gói)/;
+function fqcSplit(r){let vis=0,fn=0;(r.defects||[]).forEach(d=>{const g=d.group||groupOfType(d.type)||r.category||"";const q=Number(d.qty)||0;if(FIXED_RE.test(g))fn+=q;else vis+=q;});return {vis,fn};}
+const GII=[[8,"A"],[15,"B"],[25,"C"],[50,"D"],[90,"E"],[150,"F"],[280,"G"],[500,"H"],[1200,"J"],[3200,"K"],[10000,"L"],[35000,"M"],[150000,"N"],[500000,"P"],[Infinity,"Q"]];
+const GII10={A:[13,0],B:[13,0],C:[13,0],D:[13,0],E:[13,0],F:[13,0],G:[50,1],H:[50,1],J:[80,2],K:[125,3],L:[200,5],M:[315,7],N:[500,10],P:[800,14],Q:[1250,21]};
+function giiPlan(N){N=Number(N);if(!N)return null;const L=(GII.find(r=>N<=r[0])||GII[0])[1];const [n,ac]=GII10[L];return {letter:L,n:Math.min(n,N),ac,re:ac+1,full:n>=N};}
+const SFG_NEW_FROM="2026-11-13";
+/* finished goods (BN96- part numbers) come from the Hanoi sister plant */
+const FG_SUPPLIER="信锦越南(河内)";
+const SFG_FIXED=/^(Kích thước|Sai quy cách|NG Lực|Thiếu số lượng|Chứng từ)/;
+function sfgPlan(r){return r.inspDate>=SFG_NEW_FROM?aqlPlan(r.lotQty):giiPlan(r.lotQty);}
+function sfgSplit(r){let vis=0,fn=0;(r.defects||[]).forEach(d=>{const q=Number(d.qty)||0;if(SFG_FIXED.test(d.type||""))fn+=q;else vis+=q;});return {vis,fn};}
+function sfgVerdict(r){const p=sfgPlan(r);if(!p)return r.verdict||null;const x=sfgSplit(r);return x.vis<=p.ac&&x.fn===0?"ACC":"REJ";}
+function verdictOf(r){if(r.goodsType==="SFG") return sfgVerdict(r); const p=aqlPlan(r.lotQty); if(!p) return null;
+  if(["FQC","OQC"].includes(r.station||S.station)){const x=fqcSplit(r);return x.vis<=p.ac&&x.fn===0?"ACC":"REJ";}
+  return (Number(r.defectQty)||0)<=p.ac?"ACC":"REJ";}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=(v,d=1)=>isFinite(v)?(v*100).toFixed(d)+"%":"—";
+const fmt=n=>Number(n||0).toLocaleString("en-US");
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function isoWeek(s){const d=new Date(s+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day+3);const y=d.getFullYear();const j=new Date(y,0,4);const w=1+Math.round(((d-j)/864e5-3+((j.getDay()+6)%7))/7);return y+"-W"+pad(w);}
+function periodKey(s,g){return g==="day"?s:g==="week"?isoWeek(s):s.slice(0,7);}
+function toast(msg){const el=$("#toast");el.textContent=msg;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,2400);}
+const docId=(st,lot)=>(st+"_"+String(lot).trim()).replace(/[^A-Za-z0-9_\-.~:@+]/g,"-").slice(0,180);
+function defName(x){const p=String(x||"").split(" | ");if(p.length<3)return String(x||"");return lang==="zh"?p[2]+" · "+p[0]:p[0];}
+const DEF_ALIAS={"dính dầu":"bẩn/dính dầu mỡ","bẩn":"bẩn/dính dầu mỡ","khe hở (gap) ng":"khe hở (gap) không đạt","khe hở":"khe hở (gap) không đạt","kẹt cứng":"kẹt cứng/khó xoay","rơ lỏng":"rơ lỏng/độ rơ vượt chuẩn",
+  "gãy":"gãy/hỏng cơ cấu has","sai":"sai/thiếu tem nhãn, bao bì","bavia":"bavia/cạnh sắc","nứt":"nứt/vỡ","khác màu":"khác màu/phai màu","phai màu":"khác màu/phai màu","trầy xước":"trầy xước bề mặt",
+  "xoay trục":"trục bị xoay (trượt)","pom lock biến dạng":"biến dạng pom lock","tiếng ồn":"phát ra tiếng kêu bất thường","tilt":"lực tilt không đạt","pivot":"lực pivot không đạt","swevil":"lực swivel không đạt","swivel":"lực swivel không đạt","has":"lực has không đạt","tem in mất nét":"nhãn in không đạt chất lượng","松动":"rung lắc pivot","đường kính trong":"đường kính trong không đạt","đường kính ngoài":"đường kính ngoài không đạt","chiều dài":"chiều dài không đạt","chiều rộng":"chiều rộng không đạt","chiều cao":"chiều cao không đạt"};
+const nkey=x=>String(x||"").toLowerCase().replace(/\s*\/\s*/g,"/").replace(/\s+/g," ").trim();
+function canonDefect(name){
+  const s0=String(name||"").trim(); if(!s0) return s0;
+  const master=[...new Set([...(S.lists.defectTypes||[]),...Object.values(typeof NM!=="undefined"?NM:{})])];
+  if(master.includes(s0)) return s0;
+  const byVN={}; master.forEach(m=>{if(m.includes(" | "))byVN[nkey(m.split(" | ")[0])]=m;});
+  const segs=s0.split(" | ")[0].split(/\s*\/\s*/);
+  for(let k=segs.length;k>=1;k--){const key=nkey(segs.slice(0,k).join("/"));if(byVN[key])return byVN[key];const a=DEF_ALIAS[key];if(a&&byVN[a])return byVN[a];}
+  return s0;
+}
+function catOfGroup(mc){return /lực|force/i.test(mc)?"Lực / Force":/chức|function/i.test(mc)?"Chức năng / Function":/kết\s*cấu|kích\s*thước|structure/i.test(mc)?"Kết cấu - Kích thước / Structure - Dimension":/đóng\s*gói|tem\s*nhãn|packaging/i.test(mc)?"Đóng gói & Tem nhãn / Packaging & Label":"Kiểm tra ngoại quan / Visual Inspection";}
+function fixPart(rec,issues,where){const f=(S.lists.partFix||{})[String(rec.partNo||"").trim().toUpperCase()];if(f){issues.push(`${t("partFixed")}: ${where} ${rec.partNo} → ${f}`);rec.partNo=f;}return rec;}
+function ignoredPart(part){return (S.lists.ignoreParts||[]).map(x=>String(x).trim().toUpperCase()).includes(String(part||"").trim().toUpperCase());}
+function modelOfPart(part){const m=S.lists.partMap||{};return m[String(part||"").trim().toUpperCase()]||"";}
+function fixModel(rec,issues,where){const m=modelOfPart(rec.partNo);if(m&&rec.model!==m){issues.push(`${t("modelFixed")}: ${where} ${rec.partNo} ${rec.model||"—"} → ${m}`);rec.model=m;}return rec;}
+function bindPartAutofill(){const pe=$("#e-partNo"),me=$("#e-model");if(pe&&me)pe.addEventListener("change",()=>{const m=modelOfPart(pe.value);if(m)me.value=m;});}
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+
+/* ---------- state ---------- */
+const S={station:(()=>{try{return localStorage.getItem("qms-st")||"IQC"}catch(e){return "IQC"}})(),recs:[],lists:{models:[],suppliers:[],defectTypes:[],categories:[],shifts:[]},settings:{larTarget:0.98},
+  loaded:false,stale:false,canWrite:true,db:null,f:{from:"",to:"",model:"",supplier:""},gran:"week",q:"",editing:null,delArm:null,impRows:null,impIssues:[]};
+const STATIONS=[["IQC",true],["IPQC",true],["FQC",true],["OQC",true]];
+
+/* ---------- data ---------- */
+async function init(){
+  renderChrome(); route();
+  if(window.QMS_STATIC){S.canWrite=false;S.isAdmin=false;S.static=true;
+    const d=await qmsUnlock(); if(!d) return;
+    S.recs=d.recs||[];S.lists={...S.lists,...(d.lists||{})};S.settings={...S.settings,...(d.settings||{})};S.updated=d.updated||"";
+    S.loaded=true;fillDatalists();route();return;}
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([window.claude?.use?.("db"),window.claude?.use?.("user")]);}catch(e){}
+  if(!db){S.loaded=true;S.nodb=true;route();return;}
+  S.db=db;
+  S.user=user;
+  try{const c=user?await user.can("data.write"):null; if(c===false) S.canWrite=false;}catch(e){}
+  try{S.isAdmin=user?await user.canEdit():false; S.uid=user?await user.id():null;}catch(e){}
+  try{S.dl=await window.claude.use("downloads");}catch(e){}
+  route();
+  const timer=setTimeout(()=>{S.stale=true;S.loaded=true;route();},10000);
+  db.collection("inspections").onSnapshot(snap=>{
+    S.recs=snap.docs.map(d=>({_id:d.id,...d.data()}));
+    if(!snap.metadata.fromCache){clearTimeout(timer);S.stale=false;}
+    S.loaded=true; if(!isTyping()) route(); else S.pending=true;
+  },err=>{clearTimeout(timer);S.loaded=true;S.stale=true;route();});
+  db.doc("config/lists").onSnapshot(s=>{if(s.exists){S.lists={...S.lists,...s.data()};fillDatalists();if(!isTyping())route();}},()=>{});
+  db.doc("config/settings").onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(!isTyping())route();}},()=>{});
+}
+function isTyping(){const h=location.hash.slice(1);return h==="entry"||h==="setup";}
+function fillDatalists(){
+  const set=(id,arr)=>{$(id).innerHTML=(arr||[]).map(v=>`<option value="${esc(v)}">`).join("");};
+  const fromRecs=k=>[...new Set(S.recs.map(r=>r[k]).filter(Boolean))];
+  set("#dl-model",[...new Set([...(S.lists.models||[]),...fromRecs("model")])]);
+  set("#dl-supplier",[...new Set([...(S.lists.suppliers||[]),...fromRecs("supplier")])]);
+  set("#dl-line",[...new Set([...(S.lists.lines||[]),...fromRecs("line")])]);set("#dl-defect",S.lists.defectTypes); set("#dl-cat",S.lists.categories); set("#dl-shift",S.lists.shifts);
+}
+const stRecs=()=>S.recs.filter(r=>r.station===S.station);
+function filtered(){
+  const f=S.f; return stRecs().filter(r=>(S.station!=="IQC"||!S.gt||(r.goodsType||"FG")===S.gt)&&(!f.from||r.inspDate>=f.from)&&(!f.to||r.inspDate<=f.to)&&(!f.model||r.model===f.model)&&(!f.supplier||(r[dim2()]||"__none")===f.supplier));
+}
+function dim2(){return isIP()?"line":isOut()?"category":"supplier";}
+function isOut(){return S.station==="FQC"||S.station==="OQC";}
+function dimLab(k){return k==="category"?"cat":k;
+}
+
+/* ---------- chrome & routing ---------- */
+const VIEWS=window.QMS_STATIC?["dash","records"]:["dash","records","entry","import","setup"];
+function renderChrome(){
+  document.documentElement.lang=lang==="zh"?"zh-CN":"vi";
+  document.querySelectorAll("[data-t]").forEach(el=>el.textContent=t(el.dataset.t));
+  $("#stations").innerHTML=STATIONS.map(([s,on])=>`<button class="st" data-st="${s}" ${on?"":"disabled"} title="${on?"":esc(t("soon"))}" aria-pressed="${s===S.station}">${s}</button>`).join("");
+  document.querySelectorAll(".st[data-st]").forEach(b=>b.onclick=()=>{if(b.disabled||b.dataset.st===S.station)return;S.station=b.dataset.st;S.f={from:"",to:"",model:"",supplier:""};S.impRows=null;S.impErr=null;S.editing=null;S.delArm=null;
+    try{localStorage.setItem("qms-st",S.station)}catch(e){} renderChrome();route();});
+  $("#lzh").setAttribute("aria-pressed",lang==="zh"); $("#lvi").setAttribute("aria-pressed",lang==="vi");
+}
+function curView(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:"dash";}
+function route(){
+  S.pending=false;
+  const v=curView();
+  const names={dash:"dash",records:"records",entry:"entry",import:"imp",setup:"setup"};
+  $("#nav").innerHTML=VIEWS.map(k=>`<a href="#${k}" class="${k===v?"on":""}">${esc(t(names[k]))}</a>`).join("");
+  fillDatalists();
+  const banner=(S.nodb?`<div class="note">${esc(t("offline"))}</div>`:"")+(S.stale&&!S.nodb?`<div class="note">${esc(t("offline"))}</div>`:"")+(S.static?`<div class="note small">Cập nhật / 更新: ${esc(S.updated||"")} · <a href="#" id="qmsLogout">Đăng xuất / 退出</a></div>`:(!S.canWrite?`<div class="note">${esc(t("readonly"))}</div>`:""));
+  const html={dash:viewDash,records:viewRecords,entry:viewEntry,import:viewImport,setup:viewSetup}[v]();
+  $("#view").oninput=null;
+  $("#view").innerHTML=banner+html;
+  ({dash:bindDash,records:bindRecords,entry:bindEntry,import:bindImport,setup:bindSetup})[v]();
+  resolveNames();
+}
+S.names={};
+async function resolveNames(){
+  if(!S.user) return;
+  const ids=[...new Set(S.recs.flatMap(r=>[r.createdBy,r.updatedBy]).filter(Boolean))].filter(id=>!(id in S.names));
+  if(!ids.length) return;
+  try{const ps=await S.user.profiles(ids); ids.forEach(id=>S.names[id]=(ps[id]&&ps[id].name)||"");}catch(e){ids.forEach(id=>S.names[id]="");}
+  document.querySelectorAll("[data-uid]").forEach(el=>el.textContent=nameOf(el.dataset.uid));
+}
+function localTs(iso){if(!iso)return "";const d=new Date(iso);return isNaN(d)?"":ymd(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes());}
+function nameOf(id){if(!id)return "—"; if(id===S.uid&&!S.names[id]) return lang==="zh"?"你":"Bạn"; return S.names[id]||t("someone");}
+function whoCell(r){if(!r.updatedBy)return "—";return `<span data-uid="${esc(r.updatedBy)}">${esc(nameOf(r.updatedBy))}</span><br><span class="muted small">${esc(localTs(r.updatedAt))}</span>`;}
+window.addEventListener("hashchange",()=>{if(curView()!=="entry")S.editing=null;route();window.scrollTo(0,0);});
+$("#lzh").onclick=()=>setLang("zh"); $("#lvi").onclick=()=>setLang("vi");
+function setLang(l){lang=l;try{localStorage.setItem("qms-lang",l)}catch(e){}renderChrome();route();}
+
+/* ---------- aggregation ---------- */
+function agg(rows){
+  const a={lots:rows.length,acc:0,rej:0,sample:0,def:0,short:0,qty:0};
+  rows.forEach(r=>{const v=verdictOf(r);if(v==="ACC")a.acc++;else if(v==="REJ")a.rej++;
+    a.sample+=Number(r.sampleQty)||0;a.def+=Number(r.defectQty)||0;a.qty+=Number(r.lotQty)||0;
+    const p=r.goodsType==="SFG"?sfgPlan(r):aqlPlan(r.lotQty);if(p&&(Number(r.sampleQty)||0)<p.n)a.short++;});
+  a.lar=a.lots?a.acc/a.lots:NaN; a.sdr=a.sample?a.def/a.sample:NaN; return a;
+}
+function groupBy(rows,keyFn){const m=new Map();rows.forEach(r=>{const k=keyFn(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r);});return m;}
+
+/* ---------- dashboard ---------- */
+function opts(arr,sel){return `<option value="">${esc(t("all"))}</option>`+arr.map(v=>`<option ${v===sel?"selected":""} value="${esc(v)}">${esc(v==="__none"?t("unset"):v)}</option>`).join("");}
+function filterBar(){
+  const all=stRecs(); const models=[...new Set(all.map(r=>r.model).filter(Boolean))].sort();
+  const sups=[...new Set(all.map(r=>r[dim2()]||"__none"))].sort();
+  return `<div class="panel row">
+   <label class="f">${t("from")}<input type="date" id="f-from" value="${esc(S.f.from)}"></label>
+   <label class="f">${t("to")}<input type="date" id="f-to" value="${esc(S.f.to)}"></label>
+   <label class="f">${t("model")}<select id="f-model">${opts(models,S.f.model)}</select></label>
+   <label class="f">${t(dimLab(dim2()))}<select id="f-sup">${opts(sups,S.f.supplier)}</select></label>
+   ${S.station==="IQC"?`<div class="f" style="display:grid;gap:4px;font-size:12px;color:var(--fg2)">${t("goodsType")}<div class="seg" id="gt">${[["",t("all")],["FG",t("gtFG")],["SFG",t("gtSFG")]].map(([k,l])=>`<button data-gt="${k}" aria-pressed="${(S.gt||"")===k}">${l}</button>`).join("")}</div></div>`:""}
+   <button class="btn ghost" id="f-reset">${t("reset")}</button></div>`;
+}
+function viewDash(){
+  if(isIP()) return ipDash();
+  if(!S.loaded) return `<div class="panel empty">${t("loading")}</div>`;
+  if(!stRecs().length) return `<div class="panel empty">${t("noData")}</div>`;
+  const rows=filtered(); const a=agg(rows); const tgt=S.settings.larTarget??0.98;
+  const larCls=isFinite(a.lar)?(a.lar>=tgt?"good":"bad"):"";
+  // pareto
+  const pm=new Map(); rows.forEach(r=>(r.defects||[]).forEach(d=>{if(!d.type)return;const o=pm.get(d.type)||{n:0,q:0};o.n++;o.q+=Number(d.qty)||0;pm.set(d.type,o);}));
+  const par=[...pm.entries()].sort((x,y)=>y[1].q-x[1].q||y[1].n-x[1].n); const totQ=par.reduce((s,x)=>s+x[1].q,0)||1; let cum=0;
+  const maxQ=par.length?par[0][1].q||1:1;
+  const parRows=par.map(([k,o])=>{cum+=o.q;return `<tr><td style="white-space:normal;min-width:180px" title="${esc(k)}">${esc(defName(k))}</td><td class="n">${o.n}</td><td class="n">${fmt(o.q)}</td><td class="bartrack"><div class="bar" style="width:${(o.q/maxQ*100).toFixed(1)}%"></div></td><td class="n">${pct(o.q/totQ)}</td><td class="n">${pct(cum/totQ)}</td></tr>`;}).join("");
+  const dimTable=(key)=>{const g=[...groupBy(rows,r=>r[key]||"").entries()].map(([k,rs])=>[k,agg(rs)]).sort((x,y)=>y[1].rej-x[1].rej||x[1].lar-y[1].lar);
+    return `<div class="tbl"><table><thead><tr><th>${t(key==="model"?"model":dimLab(key))}</th><th class="n">${t("lots")}</th><th class="n">${t("rej")}</th><th class="n">${t("lar")}</th><th class="n">${t("sdr")}</th></tr></thead><tbody>`+
+    g.map(([k,x])=>`<tr><td>${esc(k||t("unset"))}</td><td class="n">${x.lots}</td><td class="n">${x.rej?`<span class="pill rej">${x.rej}</span>`:0}</td><td class="n">${pct(x.lar)}</td><td class="n">${pct(x.sdr)}</td></tr>`).join("")+`</tbody></table></div>`;};
+  const rejs=rows.filter(r=>verdictOf(r)==="REJ").sort((x,y)=>y.inspDate.localeCompare(x.inspDate));
+  return filterBar()+`
+  <div class="kpis">
+    <div class="kpi"><span class="k">${t("lots")}</span><span class="v">${a.lots}</span><span class="s">${fmt(a.qty)} pcs</span></div>
+    <div class="kpi good"><span class="k">${t("acc")}</span><span class="v">${a.acc}</span></div>
+    <div class="kpi ${a.rej?"bad":""}"><span class="k">${t("rej")}</span><span class="v">${a.rej}</span></div>
+    <div class="kpi ${larCls}"><span class="k">${t("lar")}</span><span class="v">${pct(a.lar)}</span><span class="s">${t("target")} ≥ ${pct(tgt,0)}</span></div>
+    <div class="kpi"><span class="k">${t("sdr")}</span><span class="v">${pct(a.sdr,2)}</span><span class="s">${fmt(a.def)} / ${fmt(a.sample)} pcs</span></div>
+    <div class="kpi"><span class="k">${t("short")}</span><span class="v" style="color:${a.short?"var(--warn)":"inherit"}">${a.short}</span><span class="s">${t("shortS")}</span></div>
+  </div>
+  <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${t("trend")} · ${t("trendD")}</h2>
+    <div class="seg" id="gran">${["day","week","month"].map(g=>`<button data-g="${g}" aria-pressed="${S.gran===g}">${t(g)}</button>`).join("")}</div></div>
+    <div class="grid2"><div><h3>${t("lar")}</h3><div class="chartbox"><canvas id="c-lar" role="img" aria-label="${esc(t("trend"))}"></canvas></div></div>
+    <div><h3>${t("sdr")}</h3><div class="chartbox"><canvas id="c-sdr" role="img" aria-label="${esc(t("trendD"))}"></canvas></div></div></div>
+  </div>
+  <div class="panel"><h2 style="margin-bottom:10px">${t("pareto")}</h2>${par.length?`<div class="tbl"><table><thead><tr><th>${t("defects")}</th><th class="n">${t("count")}</th><th class="n">${t("qty")}</th><th></th><th class="n">${t("share")}</th><th class="n">${t("cum")}</th></tr></thead><tbody>${parRows}</tbody></table></div>`:`<div class="empty">—</div>`}</div>
+  <div class="grid2"><div class="panel"><h2 style="margin-bottom:10px">${t("byModel")}</h2>${dimTable("model")}</div>
+  <div class="panel"><h2 style="margin-bottom:10px">${t(dim2()==="category"?"byCat":"bySupplier")}</h2>${dimTable(dim2())}</div></div>
+  <div class="panel"><h2 style="margin-bottom:10px">${t("rejList")} (${rejs.length})</h2>${rejs.length?recTable(rejs):`<div class="empty">—</div>`}</div>`;
+}
+let charts=[];
+function bindDash(){
+  bindFilters();
+  document.querySelectorAll("#gran button").forEach(b=>b.onclick=()=>{S.gran=b.dataset.g;route();});
+  drawCharts(); bindRecRows();
+}
+function bindFilters(){
+  const up=()=>{S.f={from:$("#f-from").value,to:$("#f-to").value,model:$("#f-model").value,supplier:$("#f-sup").value};route();};
+  ["#f-from","#f-to","#f-model","#f-sup"].forEach(s=>{const el=$(s);if(el)el.onchange=up;});
+  document.querySelectorAll("#gt button").forEach(b=>b.onclick=()=>{S.gt=b.dataset.gt;route();});
+  const r=$("#f-reset"); if(r) r.onclick=()=>{S.f={from:"",to:"",model:"",supplier:""};route();};
+}
+function drawCharts(){
+  charts.forEach(c=>c.destroy()); charts=[];
+  if(!window.Chart||!$("#c-lar")) return;
+  if(isIP()) return ipCharts();
+  const rows=filtered(); const g=[...groupBy(rows,r=>periodKey(r.inspDate,S.gran)).entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const labels=g.map(x=>S.gran==="day"?x[0].slice(5):x[0]); const ag=g.map(x=>agg(x[1]));
+  const fg2=cssVar("--fg2"),line=cssVar("--line"),acc=cssVar("--accent"),bad=cssVar("--bad"),panel=cssVar("--panel"),muted=cssVar("--muted");
+  Chart.defaults.font.family=cssVar("--f-ui"); Chart.defaults.color=fg2;
+  const tgt=(S.settings.larTarget??0.98)*100;
+  const base=(fmtY,extra)=>({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+    plugins:{legend:{display:!!extra,labels:{boxWidth:12,boxHeight:2}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+fmtY(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},border:{color:line}},y:{grid:{color:line},border:{display:false},ticks:{callback:v=>fmtY(v)},...(extra||{})}}});
+  charts.push(new Chart($("#c-lar"),{type:"line",data:{labels,datasets:[
+    {label:t("lar"),data:ag.map(a=>+(a.lar*100).toFixed(2)),borderColor:acc,backgroundColor:acc,borderWidth:2,pointRadius:4,pointBackgroundColor:ag.map(a=>a.lar*100<tgt?bad:acc),pointBorderColor:panel,pointBorderWidth:2},
+    {label:t("target"),data:labels.map(()=>tgt),borderColor:muted,borderDash:[4,4],borderWidth:1.5,pointRadius:0}]},
+    options:base(v=>v.toFixed(1)+"%",{suggestedMin:Math.max(0,Math.min(tgt,...ag.map(a=>a.lar*100))-5),max:100})}));
+  charts.push(new Chart($("#c-sdr"),{type:"bar",data:{labels,datasets:[
+    {label:t("sdr"),data:ag.map(a=>+(a.sdr*100).toFixed(2)),backgroundColor:acc,borderRadius:{topLeft:4,topRight:4},maxBarThickness:36}]},
+    options:base(v=>v.toFixed(1)+"%")}));
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(curView()==="dash")drawCharts();});
+new MutationObserver(()=>{if(curView()==="dash")drawCharts();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+/* ---------- records ---------- */
+function recTable(rows,actions){
+  if(isIP()) return ipTable(rows,actions);
+  return `<div class="tbl"><table><thead><tr><th>${t("inspDate")}</th><th>${t("lotNo")}</th><th>${t("model")}</th><th>${t("partNo")}</th><th>${t(dimLab(dim2()))}</th><th class="n">${t("lotQty")}</th><th class="n">${t("sampleQty")}</th><th class="n">${t("planN")}</th><th class="n">${t("defectQty")}</th><th class="n">${t("acre")}</th><th>${t("verdict")}</th><th>${t("defects")}</th>${actions?`<th>${t("lastBy")}</th><th></th>`:""}</tr></thead><tbody>`+
+  rows.map(r=>{const p=(r.goodsType==="SFG"?sfgPlan(r):aqlPlan(r.lotQty))||{};const v=verdictOf(r);const sh=p.n&&(Number(r.sampleQty)||0)<p.n;
+    const defs=(r.defects||[]).filter(d=>d.type).map(d=>esc(defName(d.type))+(d.qty?` ×${d.qty}`:"")).join(", ");
+    return `<tr class="${r.goodsType==="SFG"?"":"click"}" data-id="${esc(r._id)}"><td>${esc(r.inspDate)}</td><td>${r.goodsType==="SFG"?`<span class="pill warn" style="background:var(--accent-soft);color:var(--accent)">${t("gtSFG")}</span> ${esc(r.lotNo||r.po||"")}`:esc(r.lotNo)}</td><td>${esc(r.model||"—")}</td><td title="${esc(r.material||"")}">${esc(r.partNo)}${r.material?`<br><span class="small muted">${esc(String(r.material).slice(0,28))}</span>`:""}</td><td>${esc(r[dim2()]||"—")}</td>
+    <td class="n">${fmt(r.lotQty)}</td><td class="n">${fmt(r.sampleQty)}${sh?` <span class="pill warn" title="${esc(t("shortS"))}">!</span>`:""}</td><td class="n">${p.n??"—"}</td><td class="n">${fmt(r.defectQty)}</td><td class="n">${p.n!=null?p.ac+"/"+p.re:"—"}</td>
+    <td>${v?`<span class="pill ${v==="ACC"?"acc":"rej"}">${t(v)}</span>`:"—"}</td><td class="small" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${defs||"—"}</td>
+    ${actions?`<td class="small">${whoCell(r)}</td><td>${S.isAdmin?(S.delArm===r._id?`<button class="btn danger" data-del="${esc(r._id)}">${t("confirmDel")}</button> <button class="btn ghost" data-undel>${t("cancel")}</button>`:`<button class="btn ghost" data-arm="${esc(r._id)}">${t("del")}</button>`):""}</td>`:""}</tr>`;}).join("")+`</tbody></table></div>`;
+}
+function viewRecords(){
+  if(!S.loaded) return `<div class="panel empty">${t("loading")}</div>`;
+  const q=S.q.toLowerCase();
+  const rows=filtered().filter(r=>!q||[r.lotNo,r.model,r.partNo,r.supplier,r.line,r.operator].join(" ").toLowerCase().includes(q)).sort((a,b)=>b.inspDate.localeCompare(a.inspDate)||String(b.lotNo).localeCompare(a.lotNo));
+  return filterBar()+`<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><input id="q" placeholder="${esc(t("search"))}" value="${esc(S.q)}" style="flex:1;max-width:320px"><span class="muted small">${rows.length} ${t("records_n")}</span></div>
+  ${rows.length?recTable(rows,true):`<div class="empty">${stRecs().length?"—":t("noData")}</div>`}</div>`;
+}
+function bindRecRows(){
+  document.querySelectorAll("tr.click").forEach(tr=>tr.onclick=e=>{if(e.target.closest("button"))return;if(!S.canWrite)return;S.editing=tr.dataset.id;location.hash="entry";});
+}
+function bindRecords(){
+  bindFilters(); bindRecRows();
+  const q=$("#q"); if(q) q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;route();const n=$("#q");n.focus();n.setSelectionRange(pos,pos);};
+  document.querySelectorAll("[data-arm]").forEach(b=>b.onclick=()=>{S.delArm=b.dataset.arm;route();});
+  document.querySelectorAll("[data-undel]").forEach(b=>b.onclick=()=>{S.delArm=null;route();});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await S.db.doc("inspections/"+b.dataset.del).delete();toast(t("deleted"));}catch(e){toast(e.message||String(e));}S.delArm=null;route();});
+}
+
+/* ---------- entry form ---------- */
+function blankRec(){return {lotNo:"",inspDate:ymd(new Date()),mfgDate:"",shift:(S.lists.shifts||[])[0]||"",supplier:"",model:"",partNo:"",inspector:"",category:(S.lists.categories||[])[0]||"",lotQty:"",sampleQty:"",defects:[{type:"",qty:""}],notes:""};}
+function viewEntry(){
+  if(isIP()) return ipEntry();
+  if(!S.canWrite) return `<div class="panel empty">${t("readonly")}</div>`;
+  const r=S.editing?(S.recs.find(x=>x._id===S.editing)||blankRec()):(S.draft||blankRec());
+  const defs=(r.defects&&r.defects.length?r.defects:[{type:"",qty:""}]);
+  const fld=(id,lab,val,type="text",list="")=>`<label class="f">${lab}<input id="e-${id}" type="${type}" ${list?`list="${list}"`:""} value="${esc(val??"")}" ${type==="number"?'min="0" step="1" inputmode="numeric"':""}></label>`;
+  return `<div class="panel"><h2 style="margin-bottom:4px">${S.editing?t("editLot"):t("newLot")} · ${S.station}</h2>${S.editing&&r.updatedBy?`<p class="small muted" style="margin:0 0 12px">${t("by")}: <span data-uid="${esc(r.createdBy||r.updatedBy)}">${esc(nameOf(r.createdBy||r.updatedBy))}</span> · ${t("lastBy")}: <span data-uid="${esc(r.updatedBy)}">${esc(nameOf(r.updatedBy))}</span> ${esc(localTs(r.updatedAt))}</p>`:`<div style="height:8px"></div>`}
+  <div class="formgrid">
+   ${fld("lotNo",t("lotNo")+" *",r.lotNo)}${fld("inspDate",t("inspDate")+" *",r.inspDate,"date")}${isOut()?"":fld("mfgDate",t("mfgDate"),r.mfgDate,"date")}
+   ${fld("shift",t("shift"),r.shift,"text","dl-shift")}${isOut()?"":fld("supplier",t("supplier"),r.supplier,"text","dl-supplier")}${fld("model",t("model")+" *",r.model,"text","dl-model")}
+   ${fld("partNo",t("partNo"),r.partNo)}${fld("inspector",t("inspector"),r.inspector)}${fld("category",t("cat"),r.category,"text","dl-cat")}
+   ${fld("lotQty",t("lotQty")+" *",r.lotQty,"number")}${fld("sampleQty",t("sampleQty"),r.sampleQty,"number")}
+  </div>
+  <div style="margin-top:14px"><h3>${t("planTitle")}</h3><div class="plan" id="plan"></div></div>
+  <div style="margin-top:14px"><h3>${t("defects")}</h3><div id="defs" style="display:grid;gap:6px">${defs.map((d,i)=>defRow(d,i)).join("")}</div>
+   <button class="btn ghost" id="addDef" style="margin-top:8px">${t("addDef")}</button></div>
+  <label class="f" style="margin-top:14px">${t("notes")}<input id="e-notes" value="${esc(r.notes||"")}"></label>
+  <div class="row" style="margin-top:16px"><button class="btn" id="save">${t("save")}</button><button class="btn ghost" id="cancel">${t("cancel")}</button><span id="err" class="small" style="color:var(--bad)"></span></div></div>`;
+}
+function defRow(d,i){return `<div class="defrow"><input list="dl-defect" class="d-type" value="${esc(d.type||"")}" placeholder="${esc(t("defects"))}" aria-label="${esc(t("defects"))} ${i+1}"><input class="d-qty" type="number" min="0" step="1" inputmode="numeric" value="${esc(d.qty??"")}" placeholder="${esc(t("qty"))}" aria-label="${esc(t("qty"))} ${i+1}"><button class="btn ghost d-rm" aria-label="${esc(t("del"))}">×</button></div>`;}
+function readForm(){
+  const g=id=>{const el=$("#e-"+id);return el?el.value.trim():"";};
+  const defects=[...document.querySelectorAll("#defs .defrow")].map(el=>({type:el.querySelector(".d-type").value.trim(),qty:Number(el.querySelector(".d-qty").value)||0})).filter(d=>d.type||d.qty);
+  return {lotNo:g("lotNo"),inspDate:g("inspDate"),mfgDate:g("mfgDate"),shift:g("shift"),supplier:g("supplier"),model:g("model"),partNo:g("partNo"),inspector:g("inspector"),category:g("category"),
+    lotQty:Number(g("lotQty"))||0,sampleQty:Number(g("sampleQty"))||0,defects,defectQty:defects.reduce((s,d)=>s+d.qty,0),notes:g("notes")};
+}
+function updPlan(){
+  const r=readForm(); const p=aqlPlan(r.lotQty); const el=$("#plan");
+  if(!p){el.innerHTML=`<span class="muted small">${t("lotQty")} → ${t("planN")}</span>`;return;}
+  const v=verdictOf({...r,station:S.station}); const fx=isOut()?fqcSplit(r):null; const sh=r.sampleQty&&r.sampleQty<p.n;
+  el.innerHTML=`<div>${t("code")}<b>${p.letter}${p.arrow?" "+p.arrow+" "+p.used:""}</b></div><div>${t("planN")}<b>${p.n}</b></div><div>Ac / Re<b>${p.ac} / ${p.re}</b></div><div>${t("defectQty")}<b>${fx?fx.vis:r.defectQty}</b></div>${fx?`<div>${t("fixedLab")}<b>5 pcs · 0 / 1 · ${fx.fn}</b></div>`:""}
+  <div>${t("verdictAuto")}<span class="pill ${v==="ACC"?"acc":"rej"}" style="font-size:14px;margin-top:3px">${t(v)}</span></div>
+  ${p.full?`<span class="small muted">${t("pct100")}</span>`:""}${sh?`<span class="pill warn">${t("shortS")}: ${r.sampleQty} &lt; ${p.n}</span>`:""}`;
+}
+function bindEntry(){
+  bindPartAutofill();
+  if(isIP()) return ipBindEntry();
+  if(!S.canWrite) return;
+  updPlan();
+  $("#view").oninput=updPlan;
+  const rebindRm=()=>document.querySelectorAll(".d-rm").forEach(b=>b.onclick=()=>{b.closest(".defrow").remove();if(!document.querySelector("#defs .defrow"))$("#defs").insertAdjacentHTML("beforeend",defRow({},0));rebindRm();updPlan();});
+  rebindRm();
+  $("#addDef").onclick=()=>{$("#defs").insertAdjacentHTML("beforeend",defRow({},document.querySelectorAll("#defs .defrow").length));rebindRm();};
+  $("#cancel").onclick=()=>{S.editing=null;S.draft=null;location.hash="records";};
+  $("#save").onclick=async()=>{
+    const r=readForm(); if(!r.lotNo||!r.inspDate||!r.model||!r.lotQty){$("#err").textContent=t("required");return;}
+    const p=aqlPlan(r.lotQty); const old=S.editing?S.recs.find(x=>x._id===S.editing):null; const now=new Date().toISOString();
+    const rec={...r,station:S.station,planN:p.n,ac:p.ac,re:p.re,verdict:verdictOf({...r,station:S.station}),createdBy:(old&&old.createdBy)||S.uid||null,createdAt:(old&&old.createdAt)||now,updatedBy:S.uid||null,updatedAt:now};
+    const id=docId(S.station,r.lotNo); $("#save").disabled=true;
+    try{await S.db.doc("inspections/"+id).set(rec); if(S.editing&&S.editing!==id) await S.db.doc("inspections/"+S.editing).delete();
+      toast(t("saved")); S.editing=null; S.draft=null; location.hash="records";}
+    catch(e){$("#err").textContent=e.code==="quota_exceeded"?e.message:(e.message||String(e));$("#save").disabled=false;}
+  };
+}
+
+/* ---------- Excel import ---------- */
+function viewImport(){
+  if(!S.canWrite) return `<div class="panel empty">${t("readonly")}</div>`;
+  let pv="";
+  if(S.impErr) pv=`<div class="panel" style="color:var(--bad)">${esc(S.impErr)}</div>`;
+  else if(S.impRows){
+    const ex=new Set(S.recs.map(r=>r._id)); const n=S.impRows.length; const over=S.impRows.filter(r=>ex.has(r._id)).length;
+    const a=isIP()?null:agg(S.impRows);
+    pv=`<div class="panel"><h2 style="margin-bottom:8px">${t("preview")}: ${S.impFile}</h2>
+    <p>${t("willImport")} <b>${n}</b> · ${isIP()?ipImpSummary():`${t("acc")} ${a.acc} · ${t("rej")} <b style="color:var(--bad)">${a.rej}</b> · ${t("short")} ${a.short}`}${over?` · <span class="pill warn">${over} ${t("exists")}</span>`:""}</p>
+    ${S.impIssues.length?`<div class="note"><b>${t("issues")}</b><ul class="issues">${S.impIssues.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+    <div style="margin-top:10px">${recTable(S.impRows)}</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="doImp" ${n?"":"disabled"}>${t("doImport")} (${n})</button><span id="impProg" class="small muted"></span></div></div>`;
+  }
+  return `<div class="panel"><h2 style="margin-bottom:6px">${t(isIP()?"impTitleIP":"impTitle")}</h2><p class="muted" style="margin:0 0 12px;max-width:70ch">${t(isIP()?"impHelpIP":"impHelp")}</p>
+  <div class="row"><label class="btn" style="display:inline-block">${t("pick")}<input type="file" id="file" accept=".xlsx,.xls,.xlsm" hidden></label>
+  ${S.dl?`<button class="btn ghost" id="tplBtn">${t("tpl")}${S.station==="IQC"?" ("+t("gtFG")+")":""}</button>`:""}${S.dl&&S.station==="IQC"?`<button class="btn ghost" id="sfgTplBtn">${t("sfgTpl")}</button>`:""}<span id="tplMsg" class="small muted"></span></div>
+  ${S.dl?`<p class="small muted" style="margin:10px 0 0;max-width:70ch">${t(isIP()?"tplHelpIP":"tplHelp")}</p>`:""}</div>${pv}`;
+}
+function bindImport(){
+  if(!S.canWrite) return;
+  $("#file").onchange=async e=>{const f=e.target.files[0];if(!f)return;S.impFile=f.name;S.impErr=null;
+    try{const buf=await f.arrayBuffer();parseWorkbook(buf);}catch(err){S.impErr=String(err.message||err);S.impRows=null;}route();};
+  const tb=$("#tplBtn"); if(tb) tb.onclick=()=>isIP()?ipTemplate(tb):downloadTemplate(tb);
+  const sb=$("#sfgTplBtn"); if(sb) sb.onclick=()=>sfgTemplate(sb);
+  const b=$("#doImp"); if(b) b.onclick=async()=>{b.disabled=true;let i=0;
+    try{for(const r of S.impRows){const {_id,...body}=r;const old=S.recs.find(x=>x._id===_id);const now=new Date().toISOString();
+      if(old&&!body.supplier&&old.supplier) body.supplier=old.supplier;
+      await S.db.doc("inspections/"+_id).set({...body,createdBy:(old&&old.createdBy)||S.uid||null,createdAt:(old&&old.createdAt)||now,updatedBy:S.uid||null,updatedAt:now});i++;$("#impProg").textContent=i+" / "+S.impRows.length;}
+      toast(t("imported")+": "+i); S.impRows=null; location.hash="dash";}
+    catch(e){$("#impProg").textContent=(e.code==="quota_exceeded"?e.message:(e.message||String(e)))+` (${i})`;b.disabled=false;}};
+}
+function toYmd(v){
+  if(v==null||v==="") return {v:""};
+  if(v instanceof Date){const d=new Date(v.getTime()+12*3600e3);return {v:ymd(d)};}
+  if(typeof v==="number"){const d=new Date(Math.round((v-25569)*864e5)+12*3600e3);return {v:d.toISOString().slice(0,10)};}
+  const s=String(v).trim(); let m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+  if(m) return {v:m[3]+"-"+pad(+m[2])+"-"+pad(+m[1]),fixed:true};
+  m=s.match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/); if(m) return {v:m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]),fixed:true};
+  return {v:"",bad:s};
+}
+function parseWorkbook(buf){
+  const wb=XLSX.read(buf,{type:"array",cellDates:true});
+  if(isIP()) return ipParse(wb);
+  if(S.station==="IQC"&&!wb.SheetNames.some(n=>/data\s*input/i.test(n))&&wb.SheetNames.some(n=>/nhập\s*liệu|data\s*entry/i.test(n))) return sfgParse(wb);
+  const name=wb.SheetNames.find(n=>/data\s*input/i.test(n))||wb.SheetNames.find(n=>/IQC/i.test(n))||wb.SheetNames[0];
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null,blankrows:false});
+  const hi=aoa.findIndex(r=>r&&r.filter(c=>c!=null&&c!=="").length>=6&&r.some(c=>c&&/lot\s*no|số\s*lô|批号/i.test(String(c)))&&r.some(c=>c&&/sampling|SL\s*rút|抽样|sorted|phân\s*loại|分选/i.test(String(c))));
+  if(hi<0) throw new Error(t("noSheet"));
+  const H=aoa[hi].map(c=>String(c||""));
+  const col=re=>H.findIndex(h=>re.test(h));
+  const C={lot:col(/lot\s*no|số\s*lô|批号/i),mfg:col(/manufactur|ngày\s*sản\s*xuất|生产日期/i),insp:col(/ngày\s*KT|inspection\s*date|检验日期/i),
+    shift:col(/shift|^ca\b|班别/i),model:col(/^model|机种/i),part:col(/product\s*code|mã\s*SP|料号/i),insp_by:col(/inspector|người\s*kiểm|检验员/i),
+    sup:col(/supplier|nhà\s*cung\s*cấp|供应商/i),lotQty:col(/total\s*q'?ty|SL\s*Tổng|批量/),sample:col(/sampling\s*qty|SL\s*rút|抽样/i),
+    def:col(/defect\s*qty|SL\s*lỗi|不良数/i),cat:col(/inspection\s*category|hạng\s*mục|检验类别/i),dtype:col(/^\s*(loại\s*lỗi|不良项目)|defect\s*type/i),notes:col(/notes|ghi\s*chú|备注/i)};
+  if(C.insp<0) C.insp=H.findIndex(h=>/^date$/i.test(h.split("\n").pop().trim()));
+  const val=(r,k)=>C[k]>=0?r[C[k]]:null; const str=(r,k)=>{const v=val(r,k);return v==null?"":String(v).trim();};
+  const byLot=new Map(); const issues=[]; const fixedDates=[];
+  /* wide layout: one column per defect, grouped by a category row above the header */
+  const wideCols=[];
+  if(C.dtype<0){
+    const mid=aoa[hi-1]||[]; let start=-1; const after=Math.max(C.def,C.sample,C.lotQty);
+    for(let j=after+1;j<H.length;j++){if(mid[j]!=null&&mid[j]!==""){start=j;break;}}
+    if(start>=0){let end=H.length;for(let j=start;j<H.length;j++){if(/hình\s*ảnh|image|ghi\s*chú|notes|备注/i.test(H[j])){end=j;break;}}
+      let mc="";for(let j=start;j<end;j++){if(mid[j]!=null&&mid[j]!=="")mc=String(mid[j]);if(!H[j].trim())continue;wideCols.push({j,cat:catOfGroup(mc),raw:H[j].replace(/\s*\n\s*/g," | ").trim()});}}
+  }
+  for(let i=hi+1;i<aoa.length;i++){
+    const r=aoa[i]; if(!r) continue; const lot=str(r,"lot"); if(!lot) continue;
+    const dtype=str(r,"dtype"); const dq=Number(val(r,"def"))||0;
+    if(byLot.has(lot)){const o=byLot.get(lot);if(dtype||dq){o.defects.push({type:dtype,qty:dq});o.defectQty+=dq;}continue;}
+    if(ignoredPart(str(r,"part"))){issues.push(`${t("ignoredPart")}: ${lot} ${str(r,"part")}`);continue;}
+    const lotQty=Number(val(r,"lotQty"))||0; const insp=toYmd(val(r,"insp"));
+    if(!lotQty||!insp.v||(!str(r,"model")&&!modelOfPart(str(r,"part")))){issues.push(`${t("missing")}: ${lot} (row ${i+1})`);continue;}
+    const mfg=toYmd(val(r,"mfg")); if(mfg.fixed&&!(val(r,"mfg") instanceof Date)) fixedDates.push(lot);
+    if(mfg.v&&mfg.v>insp.v){const m=mfg.v.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m&&+m[3]<=12){const sw=m[1]+"-"+m[3]+"-"+m[2];if(sw<=insp.v){issues.push(`${t("mfgSwap")}: ${lot} ${mfg.v} → ${sw}`);mfg.v=sw;}}}
+    let wdefs=null,wcat="";
+    if(wideCols.length){wdefs=wideCols.map(c=>({type:c.raw,qty:Number(r[c.j])||0,cat:c.cat})).filter(d=>d.qty>0);
+      const sum=wdefs.reduce((a,d)=>a+d.qty,0); if(C.def>=0&&val(r,"def")!=null&&sum!==dq) issues.push(`${t("ngSumMismatch2")}: ${lot} (${sum} ≠ ${dq})`);
+      const top=[...wdefs].sort((a,b)=>b.qty-a.qty)[0]; wcat=top?top.cat:""; wdefs=wdefs.map(({type,qty,cat})=>({type,qty,group:cat}));}
+    byLot.set(lot,{lotNo:lot,inspDate:insp.v,mfgDate:mfg.v,shift:str(r,"shift"),supplier:str(r,"sup"),model:str(r,"model"),partNo:str(r,"part"),inspector:str(r,"insp_by"),
+      category:wdefs?wcat:str(r,"cat"),lotQty,sampleQty:Number(val(r,"sample"))||0,defectQty:wdefs?wdefs.reduce((a,d)=>a+d.qty,0):dq,defects:wdefs||(dtype?[{type:dtype,qty:dq}]:[]),notes:str(r,"notes")});
+  }
+  if(fixedDates.length) issues.unshift(`${t("fixedDate")}: ${fixedDates.join(", ")}`);
+  [...byLot.values()].forEach(o=>{fixPart(o,issues,o.lotNo);fixModel(o,issues,o.lotNo);
+    if(S.station==="IQC"&&!o.supplier&&/^BN96-/i.test(o.partNo||"")) o.supplier=FG_SUPPLIER;if(o.partNo&&!modelOfPart(o.partNo)&&Object.keys(S.lists.partMap||{}).length)issues.push(`${t("unknownPart")}: ${o.lotNo} ${o.partNo}`);});
+  const ren={},unk=new Set(); [...byLot.values()].forEach(o=>o.defects.forEach(d=>{if(!d.type)return;const c=canonDefect(d.type);if(c!==d.type)ren[d.type]=c;else if(!c.includes(" | "))unk.add(c);d.type=c;}));
+  if(wideCols.length) [...byLot.values()].forEach(o=>{o.defects.forEach(d=>{const g=IQC_GROUPS.find(([,,keys])=>keys.some(k=>NM[k]===d.type&&k!=="NUT"));if(g)d.group=g[0];});
+    const top=[...o.defects].sort((a,b)=>b.qty-a.qty)[0]; if(top&&top.group) o.category=top.group;});
+  Object.entries(ren).forEach(([a,b])=>issues.push(`${t("nameFixed")}: ${a} → ${b}`)); if(unk.size) issues.push(`${t("unknownDef")}: ${[...unk].join(", ")}`);
+  S.impRows=[...byLot.values()].map(o=>{const p=aqlPlan(o.lotQty);return {...o,station:S.station,planN:p.n,ac:p.ac,re:p.re,...(S.station==="IQC"?{goodsType:"FG"}:{}),verdict:verdictOf({...o,station:S.station}),_id:docId(S.station,o.lotNo)};});
+  S.impIssues=issues;
+}
+
+/* ---------- setup ---------- */
+function viewSetup(){
+  const L=S.lists; const ta=(id,lab,arr)=>`<label class="f">${lab}<textarea id="l-${id}" ${S.isAdmin?"":"readonly"}>${esc((arr||[]).join("\n"))}</textarea></label>`;
+  const rangeRows=S4.map(([a,b,l])=>{const p=AQL10[l];return `<tr><td class="n">${fmt(a)} – ${b===Infinity?"∞":fmt(b)}</td><td>${l}${p.arrow?" "+p.arrow+" "+p.u:""}</td><td class="n">${p.n}</td><td class="n">${p.ac}</td><td class="n">${p.re}</td></tr>`;}).join("");
+  return `<div class="panel"><h2 style="margin-bottom:6px">${t("aqlTitle")}</h2><p class="muted" style="margin:0 0 10px;max-width:80ch">${t("aqlDesc")}</p><p class="note" style="margin:0 0 10px;max-width:80ch">${t("fqcRule")}</p><p class="note" style="margin:0 0 10px;max-width:80ch">${t("sfgRule")}</p>
+   <div class="tbl"><table style="max-width:560px"><thead><tr><th class="n">${t("lotRange")}</th><th>${t("code")} → ${t("used")}</th><th class="n">n</th><th class="n">Ac</th><th class="n">Re</th></tr></thead><tbody>${rangeRows}</tbody></table></div>
+   <p class="small muted">${t("pct100")}</p>
+   <div class="row" style="margin-top:8px"><label class="f">${t("larTarget")}<input id="tgt" type="number" min="0" max="100" step="0.1" value="${((S.settings.larTarget??0.98)*100).toFixed(1)}" style="width:120px"></label>
+   ${S.isAdmin?`<button class="btn ghost" id="saveTgt">${t("saveTarget")}</button>`:""}</div></div>
+  <div class="panel"><h2 style="margin-bottom:6px">${t("lists")}</h2><p class="muted small" style="margin:0 0 10px">${t("listHelp")}</p>
+   <div class="grid2">${ta("models",t("models"),L.models)}${ta("suppliers",t("suppliers"),L.suppliers)}${ta("defectTypes",t("defectTypes"),L.defectTypes)}${ta("categories",t("cats"),L.categories)}${ta("shifts",t("shifts"),L.shifts)}${ta("lines",t("lines"),L.lines)}${ta("ignoreParts",t("ignoreParts"),L.ignoreParts)}<label class="f">${t("partFix")}<textarea id="l-partFix" ${S.isAdmin?"":"readonly"} placeholder="BN96-63943A = BN96-62943A">${esc(Object.entries(L.partFix||{}).sort().map(([k,v])=>k+" = "+v).join("\n"))}</textarea></label><label class="f">${t("partMap")}<textarea id="l-partMap" ${S.isAdmin?"":"readonly"} placeholder="BN96-62942A = 27G50F">${esc(Object.entries(L.partMap||{}).sort().map(([k,v])=>k+" = "+v).join("\n"))}</textarea></label></div>
+   ${S.isAdmin?`<button class="btn" id="saveLists" style="margin-top:12px">${t("saveLists")}</button>`:`<p class="note" style="margin-top:12px">${t("adminOnly")}</p>`}</div>`;
+}
+function bindSetup(){
+  const sl=$("#saveLists"); if(sl) sl.onclick=async()=>{const g=id=>$("#l-"+id).value.split("\n").map(s=>s.trim()).filter(Boolean);
+    sl.disabled=true;try{await S.db.doc("config/lists").set({models:g("models"),suppliers:g("suppliers"),defectTypes:g("defectTypes"),categories:g("categories"),shifts:g("shifts"),lines:g("lines"),ignoreParts:g("ignoreParts").map(x=>x.toUpperCase()),partFix:Object.fromEntries(g("partFix").map(x=>x.split(/\s*[=:→\t]\s*/)).filter(x=>x[0]&&x[1]).map(([a,b])=>[a.trim().toUpperCase(),b.trim().toUpperCase()])),partMap:Object.fromEntries(g("partMap").map(x=>x.split(/\s*[=:→\t]\s*/)).filter(x=>x[0]&&x[1]).map(([a,b])=>[a.trim().toUpperCase(),b.trim()]))});toast(t("saved"));}catch(e){toast(e.message||String(e));}sl.disabled=false;};
+  const st=$("#saveTgt"); if(st) st.onclick=async()=>{const v=Number($("#tgt").value)/100;if(!(v>0&&v<=1))return;st.disabled=true;
+    try{await S.db.doc("config/settings").set({...S.settings,larTarget:v});toast(t("saved"));}catch(e){toast(e.message||String(e));}st.disabled=false;};
+}
+
+/* ================= IPQC module (rework / sorting records) ================= */
+const NM={TRAY:"Trầy xước bề mặt | Surface scratch | 表面划伤",VADAP:"Va đập | Impact damage | 碰伤",LOM:"Lõm | Dent | 凹痕",BAVIA:"Bavia / Cạnh sắc | Burr / Sharp edge | 毛刺 / 锐边",
+BAN:"Bẩn / Dính dầu mỡ | Dirt / Grease stain | 脏污 / 油污",NUT:"Nứt / Vỡ | Crack / Broken | 裂纹 / 破损",LOI:"Lồi | Bulging | 凸起",DTRANG:"Đốm trắng | White spot | 白点",DDEN:"Đốm đen | Black spot | 黑点",
+CO:"Co lại tạo vết lõm | Shrinkage (sink mark) | 缩水",TROC:"Tróc sơn | Paint peeling | 掉漆",PHAI:"Khác màu / Phai màu | Color difference / Fading | 色差 / 褪色",
+F_TILT:"Lực TILT không đạt | TILT force out of spec | TILT力值不良",F_PIVOT:"Lực PIVOT không đạt | PIVOT force out of spec | PIVOT力值不良",F_SWIVEL:"Lực SWIVEL không đạt | SWIVEL force out of spec | SWIVEL力值不良",F_HAS:"Lực HAS không đạt | HAS force out of spec | HAS力值不良",
+F_TILT_U:"Lực TILT vượt dung sai trên | TILT force over upper tolerance | TILT力值超上限",F_TILT_L:"Lực TILT thấp hơn dung sai dưới | TILT force under lower tolerance | TILT力值低于下限",
+F_PIVOT_U:"Lực PIVOT vượt dung sai trên | PIVOT force over upper tolerance | PIVOT力值超上限",F_PIVOT_L:"Lực PIVOT thấp hơn dung sai dưới | PIVOT force under lower tolerance | PIVOT力值低于下限",
+F_SWIVEL_U:"Lực SWIVEL vượt dung sai trên | SWIVEL force over upper tolerance | SWIVEL力值超上限",F_SWIVEL_L:"Lực SWIVEL thấp hơn dung sai dưới | SWIVEL force under lower tolerance | SWIVEL力值低于下限",
+F_HAS_U:"Lực HAS vượt dung sai trên | HAS force over upper tolerance | HAS力值超上限",F_HAS_L:"Lực HAS thấp hơn dung sai dưới | HAS force under lower tolerance | HAS力值低于下限",
+GAP_U:"Khe hở (GAP) vượt dung sai trên | Gap over upper tolerance | 间隙超上限",GAP_L:"Khe hở (GAP) vượt dung sai dưới | Gap under lower tolerance | 间隙低于下限",
+NOISE:"Phát ra tiếng kêu bất thường | Abnormal noise | 异音",P_NOD:"PIVOT gật đầu | PIVOT nodding | PIVOT点头",T_NOD:"TILT gật đầu | TILT nodding | TILT点头",
+GAP:"Khe hở (GAP) không đạt | Gap out of spec | 间隙不良",HGAP:"Khe hở bản lề | Hinge gap | 铰链间隙",XOAY:"Trục bị xoay (trượt) | Shaft rotating (slip) | 转轴打滑",
+TRON:"Trờn ren | Stripped thread | 滑牙",LOREN:"Lỗ ren bất thường | Abnormal threaded hole | 螺纹孔异常",POM:"Biến dạng POM LOCK | POM LOCK deformation | POM LOCK变形",
+RISET:"Rỉ sét | Rust | 生锈",FLAT:"Khe hở mặt phẳng | Flatness gap | 平面间隙",SAI:"Sai / Thiếu tem nhãn, bao bì | Wrong / Missing label or packaging | 标签、包装错误 / 缺失",
+NHAN:"Nhãn in không đạt chất lượng | Poor label printing | 标签印刷不良",BUNG:"Bung tem | Label peeling off | 标签翘起 / 脱落",THIEU:"Thiếu số lượng | Missing quantity | 数量短缺",RUNG:"Rung lắc PIVOT | PIVOT wobble / looseness | PIVOT松动",TICH:"Tích đo lực sai | Wrong force-test marking | 力值测试标记错误",DK_IN:"Đường kính trong không đạt | Inner diameter out of spec | 内径尺寸不良",DK_OUT:"Đường kính ngoài không đạt | Outer diameter out of spec | 外径尺寸不良",DAI:"Chiều dài không đạt | Length out of spec | 长度尺寸不良",RONG:"Chiều rộng không đạt | Width out of spec | 宽度尺寸不良",CAO:"Chiều cao không đạt | Height out of spec | 高度尺寸不良"};
+const IQC_GROUPS=[["Kiểm tra ngoại quan / Visual Inspection","外观 / Ngoại quan / Appearance",["TRAY","VADAP","LOM","BAVIA","BAN","RISET","NUT","LOI","DTRANG","DDEN","CO","TROC","PHAI"]],
+  ["Lực / Force","力值 / Lực / Force",["F_TILT_U","F_TILT_L","F_PIVOT_U","F_PIVOT_L","F_SWIVEL_U","F_SWIVEL_L","F_HAS_U","F_HAS_L"]],
+  ["Chức năng / Function","功能 / Chức năng / Function",["NOISE","P_NOD","T_NOD","RUNG"]],
+  ["Kết cấu - Kích thước / Structure - Dimension","结构尺寸 / Kết cấu, kích thước / Structure, Dimension",["GAP_U","GAP_L","FLAT","HGAP","XOAY","TRON","LOREN","NUT","POM"]],
+  ["Đóng gói & Tem nhãn / Packaging & Label","包装标签 / Đóng gói & Tem nhãn / Packaging & Label",["SAI","NHAN","BUNG","THIEU","TICH"]]];
+const VIS=["TRAY","VADAP","LOM","BAVIA","BAN","NUT","LOI","DTRANG","DDEN","CO","TROC","PHAI"];
+const IP_GROUPS=[["IN-VIS",VIS],["IN-FORCE",["F_TILT_U","F_TILT_L","F_PIVOT_U","F_PIVOT_L","F_SWIVEL_U","F_SWIVEL_L","F_HAS_U","F_HAS_L"]],["IN-FUNC",["NOISE","P_NOD","T_NOD","RUNG"]],
+  ["IN-STRUCT",["GAP_U","GAP_L","HGAP","XOAY","TRON","LOREN","NUT","POM","DK_IN","DK_OUT","DAI","RONG","CAO"]],["PROC-VIS",VIS]];
+const IP_NEW=[NM.F_TILT,NM.F_PIVOT,NM.F_SWIVEL,NM.F_HAS,NM.GAP];
+const norm=s=>String(s||"").split("\n")[0].trim().toLowerCase().replace(/\s+/g," ");
+const IP_ALIAS={"trầy xước":"TRAY","bavia":"BAVIA","bẩn":"BAN","nứt":"NUT","phai màu":"PHAI","khác màu":"PHAI","tilt":"F_TILT","pivot":"F_PIVOT","swevil":"F_SWIVEL","swivel":"F_SWIVEL","has":"F_HAS",
+  "tiếng ồn":"NOISE","khe hở":"GAP","tem in mất nét":"NHAN","khe hở mặt phẳng":"FLAT","松动":"RUNG","rung lắc pivot":"RUNG","rung lắc pivot:41":"RUNG","xoay trục":"XOAY","pom lock biến dạng":"POM","滑牙":"TRON","tuột ốc":"TRON","đường kính trong":"DK_IN","đường kính ngoài":"DK_OUT","chiều dài":"DAI","chiều rộng":"RONG","chiều cao":"CAO"};
+Object.entries(NM).forEach(([k,v])=>{IP_ALIAS[norm(v.split(" | ")[0])]=k;});
+const isIP=()=>S.station==="IPQC";
+const ipId=r=>docId("IPQC",[r.lotNo,r.line,r.partNo].filter(Boolean).join("_"));
+function ipAgg(rows){
+  const a={n:rows.length,sorted:0,ng:0,ngIn:0,ngProc:0,g:{}};
+  rows.forEach(r=>{a.sorted+=Number(r.sortedQty)||0;(r.defects||[]).forEach(d=>{const q=Number(d.qty)||0;a.ng+=q;if(String(d.group).startsWith("PROC"))a.ngProc+=q;else a.ngIn+=q;
+    const g=a.g[d.group]||(a.g[d.group]={q:0,types:{}});g.q+=q;g.types[d.type]=(g.types[d.type]||0)+q;});});
+  a.ok=a.sorted-a.ng; a.rate=a.sorted?a.ng/a.sorted:NaN; a.rIn=a.sorted?a.ngIn/a.sorted:NaN; a.rProc=a.sorted?a.ngProc/a.sorted:NaN; return a;
+}
+const ngOf=r=>(r.defects||[]).reduce((s,d)=>s+(Number(d.qty)||0),0);
+function ipDash(){
+  if(!S.loaded) return `<div class="panel empty">${t("loading")}</div>`;
+  if(!stRecs().length) return `<div class="panel empty">${t("noDataIP")}</div>`;
+  const rows=filtered(); const a=ipAgg(rows);
+  const grpRows=IP_GROUPS.map(([g])=>{const x=a.g[g]||{q:0,types:{}};const top=Object.entries(x.types).sort((p,q)=>q[1]-p[1])[0];
+    return `<tr><td>${t("g_"+g)}</td><td class="n">${fmt(x.q)}</td><td class="n">${pct(a.sorted?x.q/a.sorted:NaN,2)}</td><td class="n">${pct(a.ng?x.q/a.ng:NaN)}</td><td class="small">${top&&top[1]?esc(defName(top[0]))+" ("+top[1]+")":"—"}</td></tr>`;}).join("");
+  const pm=new Map(); rows.forEach(r=>(r.defects||[]).forEach(d=>{const q=Number(d.qty)||0;if(!q)return;const k=d.group+"||"+d.type;const o=pm.get(k)||{n:0,q:0};o.n++;o.q+=q;pm.set(k,o);}));
+  const par=[...pm.entries()].sort((x,y)=>y[1].q-x[1].q); const tot=par.reduce((s,x)=>s+x[1].q,0)||1; const maxQ=par.length?par[0][1].q:1; let cum=0;
+  const parRows=par.map(([k,o])=>{cum+=o.q;const [g,ty]=k.split("||");return `<tr><td style="white-space:normal;min-width:180px" title="${esc(ty)}">${esc(defName(ty))}</td><td class="small muted">${t("g_"+g)}</td><td class="n">${o.n}</td><td class="n">${fmt(o.q)}</td><td class="bartrack"><div class="bar" style="width:${(o.q/maxQ*100).toFixed(1)}%"></div></td><td class="n">${pct(o.q/tot)}</td><td class="n">${pct(cum/tot)}</td></tr>`;}).join("");
+  const dim=key=>{const g=[...groupBy(rows,r=>r[key]||"").entries()].map(([k,rs])=>[k,ipAgg(rs)]).sort((x,y)=>y[1].rate-x[1].rate);
+    return `<div class="tbl"><table><thead><tr><th>${t(key)}</th><th class="n">${t("ipLots")}</th><th class="n">${t("sorted")}</th><th class="n">${t("ng")}</th><th class="n">${t("ngRate")}</th></tr></thead><tbody>`+
+    g.map(([k,x])=>`<tr><td>${esc(k||t("unset"))}</td><td class="n">${x.n}</td><td class="n">${fmt(x.sorted)}</td><td class="n">${fmt(x.ng)}</td><td class="n">${pct(x.rate,2)}</td></tr>`).join("")+`</tbody></table></div>`;};
+  const worst=[...rows].sort((x,y)=>ngOf(y)/(y.sortedQty||1)-ngOf(x)/(x.sortedQty||1)).slice(0,10);
+  return filterBar()+`<div class="kpis">
+   <div class="kpi"><span class="k">${t("ipLots")}</span><span class="v">${a.n}</span></div>
+   <div class="kpi"><span class="k">${t("sorted")}</span><span class="v">${fmt(a.sorted)}</span><span class="s">OK ${fmt(a.ok)}</span></div>
+   <div class="kpi ${a.ng?"bad":""}"><span class="k">${t("ng")}</span><span class="v">${fmt(a.ng)}</span></div>
+   <div class="kpi"><span class="k">${t("ngRate")}</span><span class="v">${pct(a.rate,2)}</span></div>
+   <div class="kpi"><span class="k">${t("ngIn")}</span><span class="v">${pct(a.rIn,2)}</span><span class="s">${fmt(a.ngIn)} pcs</span></div>
+   <div class="kpi"><span class="k">${t("ngProc")}</span><span class="v">${pct(a.rProc,2)}</span><span class="s">${fmt(a.ngProc)} pcs</span></div></div>
+  <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>${t("trendNg")}</h2>
+    <div class="seg" id="gran">${["day","week","month"].map(g=>`<button data-g="${g}" aria-pressed="${S.gran===g}">${t(g)}</button>`).join("")}</div></div>
+    <div class="grid2"><div><h3>${t("ngRate")}</h3><div class="chartbox"><canvas id="c-lar" role="img" aria-label="${esc(t("trendNg"))}"></canvas></div></div>
+    <div><h3>${t("ng")} (pcs)</h3><div class="chartbox"><canvas id="c-sdr" role="img" aria-label="${esc(t("ng"))}"></canvas></div></div></div></div>
+  <div class="panel"><h2 style="margin-bottom:10px">${t("byGroup")}</h2><div class="tbl"><table><thead><tr><th>${t("group")}</th><th class="n">${t("ng")}</th><th class="n">${t("ngRate")}</th><th class="n">${t("share")}</th><th>${t("topDef")}</th></tr></thead><tbody>${grpRows}</tbody></table></div></div>
+  <div class="panel"><h2 style="margin-bottom:10px">${t("pareto")}</h2>${par.length?`<div class="tbl"><table><thead><tr><th>${t("defects")}</th><th>${t("group")}</th><th class="n">${t("count")}</th><th class="n">${t("qty")}</th><th></th><th class="n">${t("share")}</th><th class="n">${t("cum")}</th></tr></thead><tbody>${parRows}</tbody></table></div>`:`<div class="empty">—</div>`}</div>
+  <div class="grid2"><div class="panel"><h2 style="margin-bottom:10px">${t("byModel")}</h2>${dim("model")}</div><div class="panel"><h2 style="margin-bottom:10px">${t("byLine")}</h2>${dim("line")}</div></div>
+  <div class="panel"><h2 style="margin-bottom:10px">${t("topNg")}</h2>${ipTable(worst)}</div>`;
+}
+function ipCharts(){
+  const rows=filtered(); const g=[...groupBy(rows,r=>periodKey(r.inspDate,S.gran)).entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const labels=g.map(x=>S.gran==="day"?x[0].slice(5):x[0]); const ag=g.map(x=>ipAgg(x[1]));
+  const line=cssVar("--line"),acc=cssVar("--accent"),panel=cssVar("--panel");
+  Chart.defaults.font.family=cssVar("--f-ui"); Chart.defaults.color=cssVar("--fg2");
+  const base=f=>({responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+": "+f(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},border:{color:line}},y:{beginAtZero:true,grid:{color:line},border:{display:false},ticks:{callback:v=>f(v)}}}});
+  charts.push(new Chart($("#c-lar"),{type:"line",data:{labels,datasets:[{label:t("ngRate"),data:ag.map(a=>+(a.rate*100).toFixed(2)),borderColor:acc,backgroundColor:acc,borderWidth:2,pointRadius:4,pointBorderColor:panel,pointBorderWidth:2}]},options:base(v=>(+v).toFixed(1)+"%")}));
+  charts.push(new Chart($("#c-sdr"),{type:"bar",data:{labels,datasets:[{label:t("ng"),data:ag.map(a=>a.ng),backgroundColor:acc,borderRadius:{topLeft:4,topRight:4},maxBarThickness:36}]},options:base(v=>fmt(v))}));
+}
+function ipTable(rows,actions){
+  return `<div class="tbl"><table><thead><tr><th>${t("inspDate")}</th><th>${t("lotNo")}</th><th>${t("line")}</th><th>${t("operator")}</th><th>${t("model")}</th><th>${t("partNo")}</th><th class="n">${t("sorted")}</th><th class="n">OK</th><th class="n">NG</th><th class="n">${t("ngRate")}</th><th>${t("defects")}</th>${actions?`<th>${t("lastBy")}</th><th></th>`:""}</tr></thead><tbody>`+
+  rows.map(r=>{const ng=ngOf(r);const rate=r.sortedQty?ng/r.sortedQty:NaN;
+    const defs=(r.defects||[]).filter(d=>d.qty).sort((x,y)=>y.qty-x.qty).map(d=>esc(defName(d.type))+` ×${d.qty}`).join(", ");
+    return `<tr class="click" data-id="${esc(r._id)}"><td>${esc(r.inspDate)}</td><td>${esc(r.lotNo)}</td><td>${esc(r.line||"—")}</td><td>${esc(r.operator||"—")}</td><td>${r.model?esc(r.model):`<span class="pill warn">${t("unset")}</span>`}</td><td>${esc(r.partNo)}</td>
+    <td class="n">${fmt(r.sortedQty)}</td><td class="n">${fmt((r.sortedQty||0)-ng)}</td><td class="n">${fmt(ng)}</td><td class="n">${pct(rate,2)}</td><td class="small" style="max-width:300px;overflow:hidden;text-overflow:ellipsis">${defs||"—"}</td>
+    ${actions?`<td class="small">${whoCell(r)}</td><td>${S.isAdmin?(S.delArm===r._id?`<button class="btn danger" data-del="${esc(r._id)}">${t("confirmDel")}</button> <button class="btn ghost" data-undel>${t("cancel")}</button>`:`<button class="btn ghost" data-arm="${esc(r._id)}">${t("del")}</button>`):""}</td>`:""}</tr>`;}).join("")+`</tbody></table></div>`;
+}
+function ipEntry(){
+  if(!S.canWrite) return `<div class="panel empty">${t("readonly")}</div>`;
+  const r=(S.editing&&S.recs.find(x=>x._id===S.editing))||{lotNo:"",inspDate:ymd(new Date()),shift:(S.lists.shifts||[])[0]||"",line:(S.lists.lines||[])[0]||"",operator:"",model:"",partNo:"",inspTime:"",sortedQty:"",defects:[],notes:""};
+  const qOf=(g,ty)=>{const d=(r.defects||[]).find(d=>d.group===g&&d.type===ty);return d?d.qty:"";};
+  const fld=(id,lab,val,type="text",list="")=>`<label class="f">${lab}<input id="e-${id}" type="${type}" ${list?`list="${list}"`:""} value="${esc(val??"")}" ${type==="number"?'min="0" step="1" inputmode="numeric"':""}></label>`;
+  const groups=IP_GROUPS.map(([g,keys])=>{const types=keys.map(k=>NM[k]);(r.defects||[]).forEach(d=>{if(d.group===g&&!types.includes(d.type))types.push(d.type);});
+    return `<div><h3 style="margin:14px 0 6px">${t("g_"+g)}</h3><div class="formgrid">${types.map(ty=>`<label class="f">${esc(defName(ty))}<input class="ipd" data-g="${g}" data-type="${esc(ty)}" type="number" min="0" step="1" inputmode="numeric" value="${esc(qOf(g,ty))}"></label>`).join("")}</div></div>`;}).join("");
+  return `<div class="panel"><h2 style="margin-bottom:4px">${S.editing?t("editLot"):t("newSort")} · IPQC</h2>${S.editing&&r.updatedBy?`<p class="small muted" style="margin:0 0 12px">${t("lastBy")}: <span data-uid="${esc(r.updatedBy)}">${esc(nameOf(r.updatedBy))}</span> ${esc(localTs(r.updatedAt))}</p>`:`<div style="height:8px"></div>`}
+  <div class="formgrid">${fld("lotNo",t("lotNo")+" *",r.lotNo)}${fld("inspDate",t("inspDate")+" *",r.inspDate,"date")}${fld("shift",t("shift"),r.shift,"text","dl-shift")}${fld("line",t("line"),r.line,"text","dl-line")}
+  ${fld("operator",t("operator"),r.operator)}${fld("model",t("model"),r.model,"text","dl-model")}${fld("partNo",t("partNo"),r.partNo)}${fld("inspTime",t("inspTime"),r.inspTime)}${fld("sortedQty",t("sorted")+" *",r.sortedQty,"number")}</div>
+  <div class="plan" id="plan" style="margin-top:14px"></div>${groups}
+  <label class="f" style="margin-top:14px">${t("notes")}<input id="e-notes" value="${esc(r.notes||"")}"></label>
+  <div class="row" style="margin-top:16px"><button class="btn" id="save">${t("save")}</button><button class="btn ghost" id="cancel">${t("cancel")}</button><span id="err" class="small" style="color:var(--bad)"></span></div></div>`;
+}
+function ipRead(){
+  const g=id=>$("#e-"+id).value.trim();
+  const defects=[...document.querySelectorAll(".ipd")].map(el=>({group:el.dataset.g,type:el.dataset.type,qty:Number(el.value)||0})).filter(d=>d.qty);
+  return {lotNo:g("lotNo"),inspDate:g("inspDate"),shift:g("shift"),line:g("line"),operator:g("operator"),model:g("model"),partNo:g("partNo"),inspTime:g("inspTime"),sortedQty:Number(g("sortedQty"))||0,defects,notes:g("notes")};
+}
+function ipSum(r){const ng=ngOf(r);return {...r,ngQty:ng,ngIn:r.defects.filter(d=>!d.group.startsWith("PROC")).reduce((s,d)=>s+d.qty,0),ngProc:r.defects.filter(d=>d.group.startsWith("PROC")).reduce((s,d)=>s+d.qty,0)};}
+function ipBindEntry(){
+  if(!S.canWrite) return;
+  const upd=()=>{const r=ipRead();const ng=ngOf(r);$("#plan").innerHTML=`<div>${t("sorted")}<b>${fmt(r.sortedQty)}</b></div><div>OK<b>${fmt(r.sortedQty-ng)}</b></div><div>NG<b>${fmt(ng)}</b></div><div>${t("ngRate")}<b>${pct(r.sortedQty?ng/r.sortedQty:NaN,2)}</b></div>${ng>r.sortedQty&&r.sortedQty?`<span class="pill rej">NG &gt; ${t("sorted")}</span>`:""}`;};
+  upd(); $("#view").oninput=upd;
+  $("#cancel").onclick=()=>{S.editing=null;location.hash="records";};
+  $("#save").onclick=async()=>{
+    const r=ipSum(ipRead()); if(!r.lotNo||!r.inspDate||!r.sortedQty){$("#err").textContent=t("requiredIP");return;}
+    const id=ipId(r); const old=S.editing?S.recs.find(x=>x._id===S.editing):null; const now=new Date().toISOString();
+    const rec={...r,station:"IPQC",createdBy:(old&&old.createdBy)||S.uid||null,createdAt:(old&&old.createdAt)||now,updatedBy:S.uid||null,updatedAt:now};
+    $("#save").disabled=true;
+    try{await S.db.doc("inspections/"+id).set(rec); if(S.editing&&S.editing!==id) await S.db.doc("inspections/"+S.editing).delete(); toast(t("saved")); S.editing=null; location.hash="records";}
+    catch(e){$("#err").textContent=e.message||String(e);$("#save").disabled=false;}
+  };
+}
+function ipParse(wb){
+  const name=wb.SheetNames.find(n=>/nhập\s*liệu|data\s*entry/i.test(n))||wb.SheetNames.find(n=>/IPQC/i.test(n))||wb.SheetNames[0];
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null,blankrows:true});
+  const hi=aoa.findIndex(r=>r&&r.filter(c=>c!=null&&c!=="").length>=6&&r.some(c=>c&&/lot\s*no|số\s*lô|批号/i.test(String(c)))&&r.some(c=>c&&/sampling|SL\s*rút|抽样|sorted|phân\s*loại|分选/i.test(String(c))));
+  if(hi<0) throw new Error(t("noSheet"));
+  const H=aoa[hi].map(c=>String(c??"")); const W=H.length; const mid=aoa[hi-1]||[]; const top=aoa[hi-2]||[];
+  const col=re=>H.findIndex(h=>re.test(h));
+  const C={lot:col(/lot\s*no|số\s*lô|批号/i),date:col(/ngày|(^|\n)\s*date|日期/i),shift:col(/shift|ca\s*kiểm|班别/i),line:col(/chuyền|(^|\n)\s*line|线别/i),op:col(/operator|người\s*thực\s*hiện|作业员/i),
+    model:col(/(^|\n)\s*model|机种/i),part:col(/product\s*code|mã\s*sản\s*phẩm|料号/i),time:col(/inspection\s*time|thời\s*gian|检验时间/i),sorted:col(/sorted\s*q|SL\s*phân\s*loại|分选数/i),pass:col(/pass\s*q|SL\s*OK/i)};
+  let start=-1; for(let j=0;j<W;j++){if(top[j]!=null&&top[j]!==""){start=j;break;}}
+  let end=W; for(let j=Math.max(start,0);j<W;j++){if(/hình\s*ảnh|image|ghi\s*chú|notes|备注/i.test(H[j])){end=j;break;}}
+  const notesCol=col(/ghi\s*chú|notes|备注/i);
+  if(start<0) throw new Error(t("noSheet"));
+  let tc="",mc=""; const defCols=[]; const unknown=[];
+  for(let j=start;j<end;j++){ if(top[j]!=null&&top[j]!=="")tc=String(top[j]); if(mid[j]!=null&&mid[j]!=="")mc=String(mid[j]); if(!H[j].trim())continue;
+    const grp=/in-process|quá\s*trình|制程/i.test(tc)?"PROC-VIS":/lực|force|力值/i.test(mc)?"IN-FORCE":/chức|function|功能/i.test(mc)?"IN-FUNC":/kết\s*cấu|cấu\s*trúc|kích\s*thước|structure|dimension|结构/i.test(mc)?"IN-STRUCT":"IN-VIS";
+    const k=IP_ALIAS[norm(H[j])]||IP_ALIAS[norm(H[j]).replace(/\s*[(（].*$/,"")]; if(!k) unknown.push(H[j].replace(/\n/g," "));
+    defCols.push({j,group:grp,type:k?NM[k]:H[j].replace(/\s*\n\s*/g," / ").trim()});}
+  const ipTime=v=>{if(v==null||v==="")return "";const f=(h,m)=>String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+    if(v instanceof Date){const tm=Math.round((v.getHours()*3600+v.getMinutes()*60+v.getSeconds())/60);return f(Math.floor(tm/60)%24,tm%60);}
+    if(typeof v==="number"){if(v>=0&&v<1){const tm=Math.round(v*1440);return f(Math.floor(tm/60)%24,tm%60);} if(Number.isInteger(v)&&v>=0&&v<2400&&v%100<60)return f(Math.floor(v/100),v%100);return String(v);}
+    const s=String(v).trim(),m=s.match(/^(\d{1,2})\s*[Hh:]\s*(\d{2})?$/);return m?f(+m[1],+(m[2]||0)):s;};
+  const issues=[]; if(unknown.length) issues.push(t("unknownDef")+": "+unknown.join(", "));
+  const out=[]; const seenLot={};
+  for(let i=hi+1;i<aoa.length;i++){const r=aoa[i]; if(!r) continue; const s=k=>C[k]>=0&&r[C[k]]!=null?String(r[C[k]]).trim():"";
+    const lot=s("lot"); const d=toYmd(C.date>=0?r[C.date]:null); if(!lot&&!d.v) continue;
+    if(ignoredPart(s("part"))){issues.push(`${t("ignoredPart")}: ${lot} ${s("part")} (row ${i+1})`);continue;}
+    const sorted=Number(C.sorted>=0?r[C.sorted]:0)||0;
+    if(!lot||!d.v||!sorted){issues.push(`${t("missing")}: ${lot||"?"} (row ${i+1})`);continue;}
+    const defects=defCols.map(c=>({group:c.group,type:c.type,qty:Number(r[c.j])||0})).filter(x=>x.qty);
+    const rec=ipSum({lotNo:lot,inspDate:d.v,shift:s("shift"),line:s("line"),operator:s("op"),model:s("model"),partNo:s("part"),inspTime:ipTime(C.time>=0?r[C.time]:null),sortedQty:sorted,defects,notes:notesCol>=0&&r[notesCol]!=null?String(r[notesCol]).trim():""});
+    fixPart(rec,issues,lot); fixModel(rec,issues,lot);
+    if(rec.partNo&&!modelOfPart(rec.partNo)&&Object.keys(S.lists.partMap||{}).length) issues.push(`${t("unknownPart")}: ${lot} ${rec.partNo} (row ${i+1})`);
+    if(!rec.model) issues.push(`${t("noModel")}: ${lot} / ${rec.partNo} (row ${i+1})`);
+    if(rec.inspTime&&!/^\d{2}:\d{2}$/.test(rec.inspTime)) issues.push(`${t("badTime")}: ${lot} «${rec.inspTime}» (row ${i+1})`);
+    if(C.pass>=0&&r[C.pass]!=null&&sorted-Number(r[C.pass])!==rec.ngQty) issues.push(`${t("ngSumMismatch")}: ${lot} (row ${i+1})`);
+    if(seenLot[lot]) issues.push(`${t("dupLot")}: ${lot} (row ${seenLot[lot]}, ${i+1})`); else seenLot[lot]=i+1;
+    out.push({...rec,station:"IPQC",_id:ipId(rec)});}
+  S.impRows=out; S.impIssues=issues;
+}
+function ipImpSummary(){const a=ipAgg(S.impRows);return `${t("sorted")} ${fmt(a.sorted)} · NG <b style="color:var(--bad)">${fmt(a.ng)}</b> · ${t("ngRate")} ${pct(a.rate,2)}`;}
+async function ipTemplate(btn){
+  const msg=$("#tplMsg"); btn.disabled=true; msg.textContent=t("preparing");
+  try{
+    if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+    const wb=new ExcelJS.Workbook(); const L=S.lists; const fromRecs=k=>[...new Set(S.recs.map(r=>r[k]).filter(Boolean))];
+    const lists=[["机种 / Model",[...new Set([...(L.models||[]),...fromRecs("model")])]],["线别 / Chuyền",[...new Set([...(L.lines||[]),...fromRecs("line")])]],["班别 / Ca",L.shifts||[]]];
+    const ws=wb.addWorksheet("Nhập liệu-Data Entry",{views:[{state:"frozen",xSplit:2,ySplit:5}]});
+    const base=[["批号\nSố lô\nLot No.",16],["日期\nNgày Rework/Sorting\nDate",13],["班别\nCa kiểm tra\nShift",18],["线别\nChuyền IPQC\nLine",15],["作业员\nNgười thực hiện\nOperator",14],
+      ["机种\nModel",11],["料号\nMã sản phẩm\nProduct Code",15],["检验时间\nThời gian kiểm tra\nInspection Time",11],["分选数\nSL phân loại\nSorted Qty",10]];
+    const head=(c,v,fill)=>{c.value=v;c.font={bold:true,size:9,color:{argb:fill?"FFFFFFFF":"FF18232B"}};if(fill)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:fill}};c.alignment={wrapText:true,vertical:"middle",horizontal:"center"};};
+    ws.getCell("A1").value="IPQC Rework / Sorting — Syncmold DN QMS"; ws.getCell("A1").font={bold:true,size:14};
+    ws.getCell("A2").value="每行 = 一次分选。各不良栏填NG数量，没有就留空。NG合计和NG率由系统计算。 / Mỗi dòng = 1 lần phân loại. Nhập SL NG vào từng cột lỗi, không có thì để trống. Hệ thống tự tính tổng NG và tỷ lệ NG.";
+    ws.getCell("A2").font={size:9,color:{argb:"FF555555"}};
+    base.forEach(([h,w],i)=>{head(ws.getCell(5,i+1),h,"FF0F5F74");ws.getColumn(i+1).width=w;});
+    const TOP={IN:"来料 / Nguyên vật liệu đầu vào / Incoming material",PROC:"制程 / Trong quá trình sản xuất / In-process"};
+    const MID={"IN-VIS":"外观 / Ngoại quan / Appearance","IN-FORCE":"力值 / Lực / Force","IN-FUNC":"功能 / Chức năng / Function","IN-STRUCT":"结构尺寸 / Kết cấu, kích thước / Structure, Dimension","PROC-VIS":"外观 / Ngoại quan quá trình / In-process appearance"};
+    const FILL={"IN-VIS":"FF2E6F80","IN-FORCE":"FF5B6B2E","IN-FUNC":"FF6B4A7A","IN-STRUCT":"FF7A5A2E","PROC-VIS":"FF8A3B3B"};
+    let c=base.length+1; let topStart={}; const qtyCols=[9];
+    IP_GROUPS.forEach(([g,keys])=>{const s=c; const tk=g.startsWith("PROC")?"PROC":"IN"; if(!topStart[tk])topStart[tk]=[s,s];
+      keys.forEach(k=>{const p=NM[k].split(" | ");head(ws.getCell(5,c),p[0]+"\n"+p[1]+"\n"+p[2],FILL[g]);ws.getColumn(c).width=11;qtyCols.push(c);c++;});
+      ws.mergeCells(4,s,4,c-1); head(ws.getCell(4,s),MID[g],FILL[g]); topStart[tk][1]=c-1;});
+    Object.entries(topStart).forEach(([k,[a,b]])=>{ws.mergeCells(3,a,3,b);head(ws.getCell(3,a),TOP[k],"FF18232B");});
+    head(ws.getCell(5,c),"备注\nGhi chú\nNotes","FF0F5F74"); ws.getColumn(c).width=24;
+    ws.getRow(5).height=62; ws.getRow(4).height=30;
+    const ls=wb.addWorksheet("Lists"); lists.forEach(([h,arr],i)=>{ls.getCell(1,i+1).value=h;ls.getCell(1,i+1).font={bold:true};arr.forEach((v,j)=>ls.getCell(j+2,i+1).value=v);ls.getColumn(i+1).width=30;});
+    const ref=i=>{const L2=String.fromCharCode(65+i);return `Lists!$${L2}$2:$${L2}$${Math.max(2,lists[i][1].length+1)}`;};
+    const listCol={3:2,4:1,6:0};
+    for(let r=6;r<=1005;r++){const row=ws.getRow(r);
+      Object.entries(listCol).forEach(([cc,i])=>{if(lists[i][1].length)row.getCell(+cc).dataValidation={type:"list",allowBlank:true,formulae:[ref(i)],showErrorMessage:true,errorStyle:"warning",error:"不在清单中 / Không có trong danh mục"};});
+      const dc=row.getCell(2);dc.numFmt="yyyy-mm-dd";dc.dataValidation={type:"date",operator:"greaterThan",allowBlank:true,formulae:[new Date(2020,0,1)],showErrorMessage:true,error:"yyyy-mm-dd"};
+      qtyCols.forEach(cc=>row.getCell(cc).dataValidation={type:"whole",operator:"greaterThanOrEqual",allowBlank:true,formulae:[0],showErrorMessage:true,error:"请填整数 / Nhập số nguyên"});}
+    const buf=await wb.xlsx.writeBuffer();
+    await S.dl.save({filename:"IPQC_Template_QMS.xlsx",data:new Blob([buf])}); msg.textContent="";
+  }catch(e){msg.textContent=e&&e.code==="declined"?"":(t("tplFail")+": "+(e.message||e.code||e));}
+  btn.disabled=false;
+}
+
+/* ---------- Excel template (ExcelJS, loaded on demand) ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("load "+src));document.head.appendChild(s);});}
+async function downloadTemplate(btn){
+  return iqcWideTemplate(btn);
+  const msg=$("#tplMsg"); btn.disabled=true; msg.textContent=t("preparing");
+  try{
+    if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+    const wb=new ExcelJS.Workbook(); const L=S.lists;
+    const fromRecs=k=>[...new Set(S.recs.map(r=>r[k]).filter(Boolean))];
+    const lists=[["机种 / Model",[...new Set([...(L.models||[]),...fromRecs("model")])]],["供应商 / Nhà cung cấp",[...new Set([...(L.suppliers||[]),...fromRecs("supplier")])]],
+      ["班别 / Ca",L.shifts||[]],["检验类别 / Hạng mục KT",L.categories||[]],["不良项目 / Loại lỗi",L.defectTypes||[]]];
+    const ST=S.station, isF=ST!=="IQC";
+    const ws=wb.addWorksheet("Data input-"+ST,{views:[{state:"frozen",ySplit:3}]});
+    const C0=[["lot","批号\nSố lô\nLot No.",16],["date","检验日期\nNgày KT\nInspection Date",13],["mfg","生产日期\nNgày SX\nManufacturing Date",13],["shift","班别\nCa\nShift",18],
+      ["sup","供应商\nNhà cung cấp\nSupplier",20],["model","机种\nModel",12],["part","料号\nMã SP\nProduct Code",15],["insp","检验员\nNgười kiểm tra\nInspector",14],
+      ["cat","检验类别\nHạng mục KT\nInspection Category",26],["lotq","批量\nSL Tổng\nTotal Q'ty",10],["samp","抽样数\nSL rút kiểm\nSampling Qty",10],
+      ["dtype","不良项目\nLoại lỗi\nDefect Type",34],["dq","不良数\nSL lỗi\nDefect Qty",9],["notes","备注\nGhi chú\nNotes",24]].filter(c=>!(isF&&(c[0]==="mfg"||c[0]==="sup")));
+    const ci=k=>C0.findIndex(c=>c[0]===k)+1; const cols=C0.map(c=>[c[1],c[2]]);
+    ws.getCell("A1").value=ST+" 检验记录 / Hồ sơ kiểm tra "+ST+" — Syncmold DN QMS"; ws.getCell("A1").font={bold:true,size:14};
+    ws.getCell("A2").value="一批一行。同一批有多个不良：下一行只填批号+不良项目+不良数。没有不良：不良项目和不良数留空。判定由系统按AQL S-4 / 1.0自动计算。 / Mỗi lô 1 dòng. Nhiều lỗi: dòng tiếp theo chỉ nhập Số lô + Loại lỗi + SL lỗi. Hệ thống tự phán định theo AQL S-4 / 1.0.";
+    ws.getCell("A2").font={size:9,color:{argb:"FF555555"}};
+    const hr=ws.getRow(3); cols.forEach(([h,w],i)=>{const c=hr.getCell(i+1);c.value=h;c.font={bold:true,color:{argb:"FFFFFFFF"},size:9};
+      c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF0F5F74"}};c.alignment={wrapText:true,vertical:"middle",horizontal:"center"};ws.getColumn(i+1).width=w;});
+    hr.height=48;
+    const ls=wb.addWorksheet("Lists"); lists.forEach(([h,arr],i)=>{ls.getCell(1,i+1).value=h;ls.getCell(1,i+1).font={bold:true};arr.forEach((v,j)=>ls.getCell(j+2,i+1).value=v);ls.getColumn(i+1).width=34;});
+    const ref=i=>{const col=String.fromCharCode(65+i);const n=Math.max(2,lists[i][1].length+1);return `Lists!$${col}$2:$${col}$${n}`;};
+    const listCol={}; listCol[ci("shift")]=2; if(ci("sup")>0)listCol[ci("sup")]=1; listCol[ci("model")]=0; listCol[ci("cat")]=3; listCol[ci("dtype")]=4;
+    for(let r=4;r<=1003;r++){
+      const row=ws.getRow(r);
+      Object.entries(listCol).forEach(([c,i])=>{if(lists[i][1].length) row.getCell(+c).dataValidation={type:"list",allowBlank:true,formulae:[ref(i)],showErrorMessage:true,errorStyle:"warning",error:"不在清单中 / Không có trong danh mục"};});
+      [ci("date"),ci("mfg")].filter(c=>c>0).forEach(c=>{const cell=row.getCell(c);cell.numFmt="yyyy-mm-dd";cell.dataValidation={type:"date",operator:"greaterThan",allowBlank:true,formulae:[new Date(2020,0,1)],showErrorMessage:true,error:"日期格式 / Định dạng ngày: yyyy-mm-dd"};});
+      [ci("lotq"),ci("samp"),ci("dq")].forEach(c=>row.getCell(c).dataValidation={type:"whole",operator:"greaterThanOrEqual",allowBlank:true,formulae:[0],showErrorMessage:true,error:"请填整数 / Nhập số nguyên"});
+    }
+    const buf=await wb.xlsx.writeBuffer();
+    await S.dl.save({filename:ST+"_Template_QMS.xlsx",data:new Blob([buf])});
+    msg.textContent="";
+  }catch(e){msg.textContent=e&&e.code==="declined"?"":(t("tplFail")+": "+(e.message||e.code||e));}
+  btn.disabled=false;
+}
+
+async function iqcWideTemplate(btn){
+  const msg=$("#tplMsg"); btn.disabled=true; msg.textContent=t("preparing");
+  try{
+    if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+    const wb=new ExcelJS.Workbook(); const L=S.lists; const fromRecs=k=>[...new Set(S.recs.map(r=>r[k]).filter(Boolean))];
+    const lists=[["机种 / Model",[...new Set([...(L.models||[]),...fromRecs("model")])]],["供应商 / Nhà cung cấp",[...new Set([...(L.suppliers||[]),...fromRecs("supplier")])]],["班别 / Ca",L.shifts||[]]];
+    const ST=S.station, noSup=ST!=="IQC";
+    const ws=wb.addWorksheet("Data input-"+ST,{views:[{state:"frozen",xSplit:2,ySplit:4}]});
+    let base=[["批号\nSố lô\nLot No.",16],["检验日期\nNgày KT\nInspection Date",13],["生产日期\nNgày Sản Xuất\nManufacturing Date",13],["班别\nCa\nShift",18],
+      ["供应商\nNhà cung cấp\nSupplier",20],["机种\nModel",11],["料号\nMã SP\nProduct Code",15],["检验员\nNgười kiểm tra\nInspector",13],
+      ["批量\nSL Tổng\nTotal Q'ty",10],["抽样数\nSL rút kiểm\nSampling Qty",10]];
+    if(noSup) base=base.filter(b=>!/^生产日期|^供应商/.test(b[0]));
+    const bi=re=>base.findIndex(b=>re.test(b[0]))+1;
+    const head=(c,v,fill)=>{c.value=v;c.font={bold:true,size:9,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:fill}};c.alignment={wrapText:true,vertical:"middle",horizontal:"center"};};
+    ws.getCell("A1").value=ST+" 检验记录 / Hồ sơ kiểm tra "+ST+" — Syncmold DN QMS"; ws.getCell("A1").font={bold:true,size:14};
+    ws.getCell("A2").value="一批一行。各不良栏填不良数量，没有就留空。不良合计和AQL判定（S-4 / 1.0）由系统计算。 / Mỗi lô 1 dòng. Nhập SL lỗi vào từng cột, không có thì để trống. Hệ thống tự tính tổng lỗi và phán định AQL (S-4 / 1.0).";
+    ws.getCell("A2").font={size:9,color:{argb:"FF555555"}};
+    base.forEach(([h,w],i)=>{head(ws.getCell(4,i+1),h,"FF0F5F74");ws.getColumn(i+1).width=w;});
+    const FILL=["FF2E6F80","FF5B6B2E","FF6B4A7A","FF7A5A2E","FF8A3B3B"];
+    let c=base.length+1; const qtyCols=[bi(/^批量/),bi(/^抽样数/)];
+    IQC_GROUPS.forEach(([cat,label,keys],gi)=>{const s0=c;keys.forEach(k=>{const p=NM[k].split(" | ");head(ws.getCell(4,c),p[0]+"\n"+p[1]+"\n"+p[2],FILL[gi]);ws.getColumn(c).width=11;qtyCols.push(c);c++;});
+      ws.mergeCells(3,s0,3,c-1); head(ws.getCell(3,s0),label,FILL[gi]);});
+    head(ws.getCell(4,c),"备注\nGhi chú\nNotes","FF0F5F74"); ws.getColumn(c).width=24;
+    ws.getRow(4).height=62; ws.getRow(3).height=30;
+    const ls=wb.addWorksheet("Lists"); lists.forEach(([h,arr],i)=>{ls.getCell(1,i+1).value=h;ls.getCell(1,i+1).font={bold:true};arr.forEach((v,j)=>ls.getCell(j+2,i+1).value=v);ls.getColumn(i+1).width=30;});
+    const ref=i=>{const L2=String.fromCharCode(65+i);return `Lists!$${L2}$2:$${L2}$${Math.max(2,lists[i][1].length+1)}`;};
+    const listCol={}; listCol[bi(/^班别/)]=2; if(bi(/^供应商/)>0)listCol[bi(/^供应商/)]=1; listCol[bi(/^机种/)]=0;
+    const dateCols=[bi(/^检验日期/),bi(/^生产日期/)].filter(x=>x>0);
+    for(let r=5;r<=1004;r++){const row=ws.getRow(r);
+      Object.entries(listCol).forEach(([cc,i])=>{if(lists[i][1].length)row.getCell(+cc).dataValidation={type:"list",allowBlank:true,formulae:[ref(i)],showErrorMessage:true,errorStyle:"warning",error:"不在清单中 / Không có trong danh mục"};});
+      dateCols.forEach(cc=>{const dc=row.getCell(cc);dc.numFmt="yyyy-mm-dd";dc.dataValidation={type:"date",operator:"greaterThan",allowBlank:true,formulae:[new Date(2020,0,1)],showErrorMessage:true,error:"yyyy-mm-dd"};});
+      qtyCols.forEach(cc=>row.getCell(cc).dataValidation={type:"whole",operator:"greaterThanOrEqual",allowBlank:true,formulae:[0],showErrorMessage:true,error:"请填整数 / Nhập số nguyên"});}
+    const buf=await wb.xlsx.writeBuffer();
+    await S.dl.save({filename:ST+"_Template_QMS.xlsx",data:new Blob([buf])}); msg.textContent="";
+  }catch(e){msg.textContent=e&&e.code==="declined"?"":(t("tplFail")+": "+(e.message||e.code||e));}
+  btn.disabled=false;
+}
+
+/* ---------- IQC semi-finished (incoming material) log ---------- */
+const SFG_DEF={"ngoại quan/bề mặt lỗi":"Ngoại quan / Bề mặt lỗi | Appearance / Surface defect | 外观 / 表面不良","kích thước không đạt":"Kích thước không đạt | Dimension out of spec | 尺寸不良",
+ "sai quy cách/thông số kỹ thuật":"Sai quy cách / Thông số kỹ thuật | Wrong specification / Parameter | 规格 / 参数错误","lẫn tạp chất":"Lẫn tạp chất | Contamination / Foreign material | 混入异物",
+ "hư hỏng/vỡ/móp méo":"Hư hỏng / Vỡ / Móp méo | Damaged / Broken / Dented | 破损 / 变形","thiếu số lượng/thiếu phụ kiện":"Thiếu số lượng / Thiếu phụ kiện | Shortage / Missing parts | 数量短缺 / 缺件",
+ "chứng từ/nhãn mác không đúng":"Chứng từ / Nhãn mác không đúng | Incorrect documents / Labeling | 单据 / 标签错误","khác":"Khác | Other | 其他","ng lực":"NG Lực | Force NG | 力值不良"};
+function sfgDefect(raw){const segs=String(raw||"").split(/\s*\/\s*/);for(let k=segs.length;k>=1;k--){const key=nkey(segs.slice(0,k).join("/"));if(SFG_DEF[key])return SFG_DEF[key];}
+  const n=nkey(raw); if(/^ng\s*lực/.test(n)) return SFG_DEF["ng lực"]; return "";}
+function sfgParse(wb){
+  const name=wb.SheetNames.find(n=>/nhập\s*liệu|data\s*entry/i.test(n));
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null,blankrows:false});
+  const hi=aoa.findIndex(r=>r&&r.filter(c=>c!=null&&c!=="").length>=6&&r.some(c=>c&&/part\s*code|mã\s*nguyên\s*liệu/i.test(String(c)))&&r.some(c=>c&&/SL\s*rút|sample/i.test(String(c))));
+  if(hi<0) throw new Error(t("noSheet"));
+  const H=aoa[hi].map(c=>String(c??"")); const col=re=>H.findIndex(h=>re.test(h));
+  const C={no:col(/^\s*STT|^No/i),recv:col(/ngày\s*nhập|receiving/i),po:col(/P\/?O|purchase/i),insp:col(/ngày\s*kiểm|inspection\s*date/i),shift:col(/shift|ca\s*kiểm/i),inspector:col(/inspector|người\s*kiểm/i),
+    model:col(/^\s*model/i),part:col(/part\s*code|mã\s*nguyên/i),mat:col(/material\s*name|tên\s*nguyên/i),sup:col(/supplier|nhà\s*cung/i),lot:col(/lot\s*no|số\s*lô/i),
+    qty:col(/received\s*qty|SL\s*nhập/i),samp:col(/sample\s*qty|SL\s*rút/i),def:col(/defect\s*qty|SL\s*lỗi/i),judge:col(/judg|phán\s*định/i),dtype:col(/defect\s*type|loại\s*lỗi/i),
+    detail:col(/defect\s*detail|chi\s*tiết/i),sev:col(/severity|mức\s*độ/i),root:col(/root\s*cause|nguyên\s*nhân/i),act:col(/corrective\s*action|hành\s*động/i),stat:col(/corrective\s*status|trạng\s*thái/i),notes:col(/notes|ghi\s*chú/i)};
+  const v=(r,k)=>C[k]>=0?r[C[k]]:null; const s=(r,k)=>{const x=v(r,k);return x==null?"":String(x).trim();};
+  const out=[],issues=[],seen={};
+  const wide=C.dtype<0?H.map((h,j)=>({j,type:j>C.samp?sfgDefect(h.split("\n")[0]):""})).filter(c=>c.type):[];
+  for(let i=hi+1;i<aoa.length;i++){const r=aoa[i]; if(!r) continue;
+    const insp=toYmd(v(r,"insp")); const part=s(r,"part"); if(!insp.v&&!part) continue;
+    const qty=Number(v(r,"qty"))||0; if(!insp.v||!part||!qty){issues.push(`${t("missing")}: row ${i+1}`);continue;}
+    const recv=toYmd(v(r,"recv")); if(recv.v&&recv.v>insp.v) issues.push(`${t("recvAfter")}: row ${i+1} ${part} ${recv.v} > ${insp.v}`);
+    let wdefs=null; if(wide.length){wdefs=wide.map(c=>({type:c.type,qty:Number(r[c.j])||0,detail:""})).filter(d=>d.qty>0);if(wdefs[0])wdefs[0].detail=s(r,"detail");}
+    const dq=wdefs?wdefs.reduce((a,d)=>a+d.qty,0):(Number(v(r,"def"))||0); const raw=wdefs?"":s(r,"dtype"); let type=raw?sfgDefect(raw):"";
+    if(raw&&!type){type=raw;issues.push(`${t("unknownDef")}: row ${i+1} «${raw}»`);} else if(raw&&/,/.test(raw)&&/lực/i.test(raw)) issues.push(`${t("multiDef")}: row ${i+1} «${raw}» → ${defName(type)}`);
+    const j=s(r,"judge").toUpperCase(); let verdict=j==="OK"?"ACC":j==="NG"?"REJ":(dq>0?"REJ":"ACC");
+    const rec={station:"IQC",goodsType:"SFG",inspDate:insp.v,receiveDate:recv.v,po:s(r,"po"),shift:s(r,"shift"),inspector:s(r,"inspector"),model:s(r,"model"),partNo:part,material:s(r,"mat"),
+      supplier:s(r,"sup").replace(/\s+/g," "),lotNo:s(r,"lot"),lotQty:qty,sampleQty:Number(v(r,"samp"))||0,defectQty:dq,verdict,qcJudgment:j,
+      defects:wdefs||(dq&&type?[{type,qty:dq,detail:s(r,"detail")}]:[]),category:"",severity:s(r,"sev"),rootCause:s(r,"root"),action:s(r,"act"),actionStatus:s(r,"stat"),notes:s(r,"notes"),planN:null,ac:null,re:null};
+    let key=[rec.inspDate,part,rec.po,qty].join("_"); if(seen[key]) key+="_"+(s(r,"no")||i); seen[key]=1;
+    rec._id=docId("IQC_SFG",key); rec.verdict=sfgVerdict(rec)||verdict;
+    if(j&&rec.verdict!==verdict) issues.push(`${t("qcDiff")}: row ${i+1} ${part} QC=${j} → ${t(rec.verdict)}`);
+    out.push(rec);}
+  S.impRows=out; S.impIssues=issues;
+}
+
+async function sfgTemplate(btn){
+  const msg=$("#tplMsg"); btn.disabled=true; msg.textContent=t("preparing");
+  try{
+    if(!window.ExcelJS) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+    const wb=new ExcelJS.Workbook(); const sups=[...new Set(S.recs.filter(r=>r.goodsType==="SFG").map(r=>r.supplier).filter(Boolean))].sort();
+    const shifts=S.lists.shifts||[];
+    const ws=wb.addWorksheet("Nhập liệu-Data Entry",{views:[{state:"frozen",xSplit:2,ySplit:4}]});
+    const base=[["检验日期\nNgày kiểm tra\nInspection Date",13],["进货日期\nNgày nhập hàng\nReceiving Date",13],["采购单\nPurchase order\nP/O",13],["班别\nCa kiểm tra\nShift",16],["检验员\nNgười kiểm tra\nInspector",12],
+      ["机种\nModel",10],["物料编码\nMã nguyên liệu\nPart Code",20],["物料名称\nTên nguyên liệu\nMaterial Name",28],["供应商\nNhà cung cấp\nSupplier",18],["批号\nSố lô\nLot No.",12],
+      ["进货数量\nSL nhập\nReceived Qty",11],["抽样数\nSL rút kiểm\nSample Qty",10]];
+    const G=[["外观 / Ngoại quan / Appearance","FF2E6F80",["ngoại quan/bề mặt lỗi","hư hỏng/vỡ/móp méo","lẫn tạp chất"]],
+      ["尺寸规格 / Kích thước, quy cách / Dimension, Spec","FF7A5A2E",["kích thước không đạt","sai quy cách/thông số kỹ thuật"]],
+      ["力值 / Lực / Force","FF5B6B2E",["ng lực"]],["包装单据 / Đóng gói, chứng từ / Packaging, Documents","FF8A3B3B",["thiếu số lượng/thiếu phụ kiện","chứng từ/nhãn mác không đúng","khác"]]];
+    const tail=[["不良描述\nChi tiết lỗi\nDefect Detail",26],["严重度\nMức độ nghiêm trọng\nSeverity Level",14],["根本原因\nNguyên nhân gốc rễ\nRoot Cause",24],["改善对策\nHành động khắc phục\nCorrective Action",24],["改善状态\nTrạng thái khắc phục\nCorrective Status",14],["备注\nGhi chú\nNotes",20]];
+    const head=(c,v,fill)=>{c.value=v;c.font={bold:true,size:9,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:fill}};c.alignment={wrapText:true,vertical:"middle",horizontal:"center"};};
+    ws.getCell("A1").value="IQC 半成品进料检验 / Kiểm tra nguyên liệu đầu vào (bán thành phẩm) — Syncmold DN QMS"; ws.getCell("A1").font={bold:true,size:14};
+    ws.getCell("A2").value="一批一行。各不良栏填不良数量，没有就留空。判定由系统计算：外观 S-4 / AQL 1.0；尺寸、规格、力值、包装/单据固定 5 pcs，0收1退。 / Mỗi lô 1 dòng. Nhập SL lỗi vào từng cột. Hệ thống tự phán định.";
+    ws.getCell("A2").font={size:9,color:{argb:"FF555555"}};
+    let c=1; base.forEach(([h,w])=>{head(ws.getCell(4,c),h,"FF0F5F74");ws.getColumn(c).width=w;c++;});
+    const qtyCols=[11,12];
+    G.forEach(([label,fill,keys])=>{const s0=c;keys.forEach(k=>{const p=SFG_DEF[k].split(" | ");head(ws.getCell(4,c),p[0]+"\n"+p[1]+"\n"+p[2],fill);ws.getColumn(c).width=12;qtyCols.push(c);c++;});ws.mergeCells(3,s0,3,c-1);head(ws.getCell(3,s0),label,fill);});
+    tail.forEach(([h,w])=>{head(ws.getCell(4,c),h,"FF0F5F74");ws.getColumn(c).width=w;c++;});
+    ws.getRow(4).height=62; ws.getRow(3).height=30;
+    const ls=wb.addWorksheet("Lists"); [["供应商 / Nhà cung cấp",sups],["班别 / Ca",shifts],["严重度 / Mức độ",["Nhẹ / Minor","Trung bình / Major","Nghiêm trọng / Critical"]],["状态 / Trạng thái",["Đang xử lý / In progress","Đã hoàn thành / Completed"]]]
+      .forEach(([h,arr],i)=>{ls.getCell(1,i+1).value=h;ls.getCell(1,i+1).font={bold:true};arr.forEach((v,j)=>ls.getCell(j+2,i+1).value=v);ls.getColumn(i+1).width=28;});
+    const ref=(i,n)=>{const L2=String.fromCharCode(65+i);return `Lists!$${L2}$2:$${L2}$${Math.max(2,n+1)}`;};
+    const sevCol=c-5, statCol=c-2;
+    for(let r=5;r<=1004;r++){const row=ws.getRow(r);
+      [1,2].forEach(cc=>{const dc=row.getCell(cc);dc.numFmt="yyyy-mm-dd";dc.dataValidation={type:"date",operator:"greaterThan",allowBlank:true,formulae:[new Date(2020,0,1)],showErrorMessage:true,error:"yyyy-mm-dd"};});
+      if(sups.length) row.getCell(9).dataValidation={type:"list",allowBlank:true,formulae:[ref(0,sups.length)],showErrorMessage:true,errorStyle:"warning",error:"不在清单中 / Không có trong danh mục"};
+      if(shifts.length) row.getCell(4).dataValidation={type:"list",allowBlank:true,formulae:[ref(1,shifts.length)],showErrorMessage:true,errorStyle:"warning",error:"不在清单中 / Không có trong danh mục"};
+      row.getCell(sevCol).dataValidation={type:"list",allowBlank:true,formulae:[ref(2,3)]};
+      row.getCell(statCol).dataValidation={type:"list",allowBlank:true,formulae:[ref(3,2)]};
+      qtyCols.forEach(cc=>row.getCell(cc).dataValidation={type:"whole",operator:"greaterThanOrEqual",allowBlank:true,formulae:[0],showErrorMessage:true,error:"请填整数 / Nhập số nguyên"});}
+    const buf=await wb.xlsx.writeBuffer();
+    await S.dl.save({filename:"IQC_SFG_Template_QMS.xlsx",data:new Blob([buf])}); msg.textContent="";
+  }catch(e){msg.textContent=e&&e.code==="declined"?"":(t("tplFail")+": "+(e.message||e.code||e));}
+  btn.disabled=false;
+}
+
+init();
+</script>
+
+</body></html>
